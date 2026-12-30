@@ -1,0 +1,3788 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Spotify Disco para Surface</title>
+<style>
+  * { box-sizing: border-box; }
+  @-ms-viewport { width: device-width; }
+  html { background: #050505; overflow-x: hidden; }
+  body {
+    overflow-x: hidden;
+    margin: 0; padding: 0 16px 140px 16px;
+    background: #050505; color: #ffffff;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .bg-layer { position: fixed; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; z-index: -1; background: #050505; pointer-events: none; }
+  .bg-layer img { width: 130%; height: 130%; margin-left: -15%; margin-top: -8%; opacity: 0.20; filter: blur(46px) saturate(1.25); }
+  .bg-shade { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none;
+    background-color: #050505;
+    background: radial-gradient(ellipse at 50% 18%, rgba(29,185,84,0.14), rgba(5,5,5,0.72) 55%, #050505 100%); }
+  .page { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+
+  .topbar { padding: 18px 0 6px 0; overflow: hidden; text-align: left; }
+  .status-pill { display: inline-block; padding: 9px 15px; border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 999px; font-size: 14px; font-weight: 600; background: rgba(0,0,0,0.45); vertical-align: middle; }
+  .status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #8a8a8a; margin-right: 8px; }
+  .status-dot.on { background: #1db954; }
+  .status-dot.demo { background: #f5c518; }
+  .top-actions { float: right; }
+  .top-actions button { margin-left: 8px; }
+
+  button { font-family: inherit; cursor: pointer; -ms-touch-action: manipulation; touch-action: manipulation; }
+  input { -ms-touch-action: manipulation; touch-action: manipulation; }
+  .btn { display: inline-block; min-height: 48px; padding: 13px 24px; border: 0; border-radius: 999px;
+    background: #1db954; color: #04150a; font-size: 16px; font-weight: 700; text-decoration: none; text-align: center; }
+  .btn:active { background: #17a34a; }
+  .btn-ghost { display: inline-block; min-height: 48px; padding: 12px 20px; border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 999px; background: rgba(0,0,0,0.45); color: #ffffff; font-size: 15px; font-weight: 600; text-align: center; }
+  .btn-ghost:active { background: rgba(255,255,255,0.16); }
+  .btn-small { min-height: 42px; padding: 9px 16px; font-size: 14px; }
+  .btn-danger { border-color: rgba(255,120,120,0.55); color: #ffb3b3; }
+
+  .player { text-align: center; }
+  /* Primeira tela: só o disco, ocupando a tela inteira. O script ajusta a
+     altura desta parte e o tamanho do disco pela janela; nome, controles,
+     aparelhos, fila, playlists e pesquisa ficam rolando para baixo. */
+  .disc-stage { position: relative; height: 700px; height: 100vh; overflow: hidden; }
+  .disc-wrap { position: relative; width: 410px; max-width: 92%; max-width: 82vw; margin: 0 auto; }
+  .disc { position: relative; z-index: 1; width: 100%; height: 0; padding-top: 100%; border-radius: 50%;
+    background-color: #161616;
+    background: radial-gradient(circle, #1c1c1c 0%, #101010 55%, #000000 78%, #1a1a1a 92%, #050505 100%);
+    border: 2px solid rgba(255,255,255,0.16);
+    box-shadow: 0 30px 70px rgba(0,0,0,0.75), 0 0 0 10px rgba(255,255,255,0.03), inset 0 0 42px rgba(0,0,0,0.9); }
+  /* Sulcos transparentes por cima da capa: brilho de vinil sem faixa preta vazia */
+  .groove { position: absolute; z-index: 2; border: 1px solid rgba(255,255,255,0.13); border-radius: 50%; pointer-events: none; }
+  .g1 { left: 1.2%; top: 1.2%; right: 1.2%; bottom: 1.2%; }
+  .g2 { left: 4%; top: 4%; right: 4%; bottom: 4%; border-color: rgba(0,0,0,0.16); }
+  .g3 { left: 7.5%; top: 7.5%; right: 7.5%; bottom: 7.5%; border-color: rgba(255,255,255,0.09); }
+  .g4 { left: 12%; top: 12%; right: 12%; bottom: 12%; border-color: rgba(0,0,0,0.13); }
+  .g5 { left: 17.5%; top: 17.5%; right: 17.5%; bottom: 17.5%; border-color: rgba(255,255,255,0.08); }
+  .g6 { left: 24%; top: 24%; right: 24%; bottom: 24%; border-color: rgba(0,0,0,0.11); }
+  .g7 { left: 31%; top: 31%; right: 31%; bottom: 31%; border-color: rgba(255,255,255,0.07); }
+  /* A capa ocupa o disco inteiro, de borda a borda, até encostar no centro verde */
+  .album-cover { position: absolute; left: 0; top: 0; z-index: 1; width: 100%; height: 100%;
+    border-radius: 50%; overflow: hidden; background: #111111;
+    border: 1px solid rgba(255,255,255,0.28);
+    box-shadow: inset 0 0 34px rgba(0,0,0,0.45); }
+  .album-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    border-radius: 50%; background: #222222; display: block; }
+  .album-label { position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    border-radius: 50%;
+    background-color: #161616;
+    background: radial-gradient(circle at 35% 28%, #3a3a3a, #161616 60%, #050505 100%); }
+  .album-label span { position: absolute; left: 0; right: 0; bottom: 10%; text-align: center;
+    font-size: 15px; font-weight: 700; letter-spacing: 5px; color: rgba(255,255,255,0.92); }
+  .album-label svg { position: absolute; left: 41%; top: 14%; width: 18%; height: 18%; opacity: 0.9; }
+  /* Centro verde dentro do disco: gira junto, com o símbolo preenchendo o verde */
+  .center-label { position: absolute; left: 50%; top: 50%; z-index: 3; width: 22%; height: 22%;
+    margin-left: -11%; margin-top: -11%; border-radius: 50%;
+    background-color: #1db954;
+    background: radial-gradient(circle at 35% 30%, #35d96b, #1db954 55%, #0f7a37 100%);
+    border: 3px solid rgba(255,255,255,0.92);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(0,0,0,0.15); }
+  .center-label svg { position: absolute; left: 3%; top: 3%; width: 94%; height: 94%; }
+  .marker { position: absolute; left: 50%; top: 3.2%; z-index: 4; width: 9px; height: 9px; margin-left: -4px;
+    border-radius: 50%; background: #1db954; border: 2px solid #ffffff; }
+  .hole { position: absolute; left: 50%; top: 50%; z-index: 4; width: 8px; height: 8px; margin-left: -4px; margin-top: -4px;
+    border-radius: 50%; background: #050505; border: 1px solid rgba(255,255,255,0.85); }
+  .shine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; border-radius: 50%; pointer-events: none;
+    background: linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 42%, rgba(255,255,255,0) 62%, rgba(255,255,255,0.08) 100%); }
+  /* Agulha toda em porcentagem do disco: encolhe e cresce junto com ele.
+     Pausada, gira para fora do disco; tocando, entra e encosta no vinil. */
+  .tonearm { position: absolute; right: -1%; top: -4%; z-index: 3; width: 36.6%; height: 47.8%;
+    padding: 0; border: 0; background: transparent; cursor: pointer;
+    -webkit-tap-highlight-color: rgba(29,185,84,0.25);
+    opacity: 0.92;
+    -ms-transform-origin: 78.7% 16.3%; transform-origin: 78.7% 16.3%;
+    -ms-transform: rotate(-26deg); transform: rotate(-26deg);
+    -webkit-transition: transform 0.9s ease, opacity 0.9s ease; transition: transform 0.9s ease, opacity 0.9s ease; }
+  .tonearm.on { opacity: 1; -ms-transform: rotate(3deg); transform: rotate(3deg); }
+  .tonearm:active { opacity: 0.75; }
+  .tonearm span { display: block; }
+  .tonearm .counterweight { position: absolute; right: 12%; top: 0; width: 18.7%; height: 14.3%; border-radius: 50%;
+    background-color: #3d3d3d;
+    background: radial-gradient(circle at 35% 30%, #8a8a8a, #3d3d3d 65%, #1c1c1c 100%);
+    border: 2px solid rgba(255,255,255,0.45); }
+  .tonearm .pivot { position: absolute; right: 5.3%; top: 4.1%; width: 32%; height: 24.5%; border-radius: 50%;
+    background-color: #9a9a9a;
+    background: radial-gradient(circle at 35% 30%, #f2f2f2, #9a9a9a 60%, #555555 100%);
+    border: 2px solid rgba(255,255,255,0.7); box-shadow: 0 8px 20px rgba(0,0,0,0.6); }
+  .tonearm .arm { position: absolute; right: 18.7%; top: 24.5%; width: 5.3%; height: 64.3%; border-radius: 5px;
+    background-color: #b8b8b8;
+    background: linear-gradient(90deg, #e8e8e8, #8a8a8a 55%, #c9c9c9);
+    box-shadow: 2px 3px 6px rgba(0,0,0,0.5); }
+  .tonearm .head { position: absolute; right: 10%; top: 84.7%; width: 24%; height: 11.2%; border-radius: 6px;
+    background-color: #128a3e;
+    background: linear-gradient(180deg, #2ee06f, #128a3e); border: 2px solid rgba(255,255,255,0.78);
+    box-shadow: 0 5px 12px rgba(0,0,0,0.55); }
+  .tonearm .needle { position: absolute; right: 20.7%; top: 94.9%; width: 2.7%; height: 5.1%; border-radius: 2px;
+    background: #f2f2f2; }
+
+  h1.track-title { margin: 22px 0 4px 0; font-size: 38px; line-height: 1.12; font-weight: 800; }
+  .track-artist { margin: 0; font-size: 23px; color: #d8d8d8; font-weight: 600; }
+  .track-meta { margin: 8px 0 0 0; font-size: 15px; color: #a8a8a8; }
+  .device-line { margin: 6px 0 0 0; font-size: 15px; color: #7ee2a3; font-weight: 600; }
+
+  .progress-wrap { max-width: 620px; margin: 24px auto 0 auto; }
+  .progress-track { position: relative; height: 14px; border-radius: 999px; background: rgba(255,255,255,0.20); cursor: pointer; }
+  .progress-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; border-radius: 999px; background: #1db954; }
+  .progress-times { overflow: hidden; margin-top: 7px; font-size: 14px; color: #bdbdbd; font-variant-numeric: tabular-nums; }
+  .progress-times .t-now { float: left; }
+  .progress-times .t-total { float: right; }
+
+  .controls { margin: 16px 0 4px 0; }
+  .ctl { display: inline-block; vertical-align: middle; width: 84px; height: 84px; margin: 0 10px;
+    border-radius: 50%; border: 2px solid rgba(255,255,255,0.45); background: rgba(0,0,0,0.55); color: #ffffff; }
+  .ctl:active { background: rgba(255,255,255,0.20); }
+  .ctl-main { width: 112px; height: 112px; background: #1db954; border-color: #1db954; color: #04150a; }
+  .ctl-main:active { background: #17a34a; }
+  .ctl svg { vertical-align: middle; }
+  .ctl[disabled] { opacity: 0.35; cursor: default; }
+
+  .secondary { margin-top: 14px; }
+  .secondary button { margin: 0 5px; }
+  .toggle-on { border-color: #1db954 !important; color: #7ee2a3 !important; }
+  .volume-box { display: inline-block; vertical-align: middle; margin-left: 12px; font-size: 14px; color: #cfcfcf; }
+  .volume-box input { width: 130px; vertical-align: middle; min-height: 36px; }
+  .volume-value { display: inline-block; min-width: 44px; text-align: left; font-weight: 700; color: #ffffff; }
+  .volume-note { max-width: 620px; margin: 10px auto 0 auto; font-size: 14px; line-height: 1.5; color: #a8a8a8; }
+  .volume-note.error { color: #ffd2a3; }
+  .volume-note.ok { color: #7ee2a3; }
+  .scope-banner { max-width: 640px; margin: 16px auto 0 auto; padding: 15px 18px; border-radius: 14px;
+    background: rgba(245,197,24,0.12); border: 1px solid rgba(245,197,24,0.6); color: #ffe9a3;
+    font-size: 15px; line-height: 1.5; text-align: left; }
+  .scope-banner button { margin-top: 12px; }
+
+  .message { max-width: 640px; margin: 18px auto 0 auto; padding: 13px 18px; border-radius: 14px;
+    background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.18); font-size: 15px; line-height: 1.45; display: none; }
+  .message.show { display: block; }
+  .message.error { border-color: rgba(255,120,120,0.6); color: #ffd2d2; }
+  .message.ok { border-color: rgba(29,185,84,0.65); color: #c9f5d8; }
+
+  .panel { margin-top: 34px; padding: 24px 24px 26px 24px; border-radius: 20px; text-align: left;
+    background: rgba(18,18,18,0.88); border: 1px solid rgba(255,255,255,0.16); }
+  .panel h2 { margin: 0 0 6px 0; font-size: 25px; }
+  .panel h3 { margin: 22px 0 6px 0; font-size: 18px; }
+  .panel p, .panel li { font-size: 16px; line-height: 1.55; color: #e2e2e2; }
+  .panel ol, .panel ul { padding-left: 24px; margin: 8px 0; }
+  .panel a { color: #7ee2a3; font-weight: 700; }
+  .hint { color: #a8a8a8 !important; font-size: 14px !important; }
+  label.field-label { display: block; margin: 16px 0 6px 0; font-size: 15px; font-weight: 700; }
+  input[type="text"], input[type="password"] { width: 100%; min-height: 52px; padding: 13px 15px;
+    border-radius: 12px; border: 1px solid rgba(255,255,255,0.35); background: #0b0b0b; color: #ffffff; font-size: 16px; }
+  .field-row { overflow: hidden; }
+  .field-row .grow { overflow: hidden; padding-right: 10px; }
+  .field-row .side { float: right; }
+  .button-row { margin-top: 18px; }
+  .button-row button, .button-row a { margin: 0 8px 10px 0; }
+  .warn-box { margin-top: 16px; padding: 13px 16px; border-radius: 12px; font-size: 15px; line-height: 1.5;
+    background: rgba(245,197,24,0.12); border: 1px solid rgba(245,197,24,0.55); color: #ffe9a3; }
+  .diag-box { margin-top: 16px; padding: 14px 16px; border-radius: 12px; font-size: 14px; line-height: 1.55;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.22); color: #e8e8e8; }
+  .diag-box strong { color: #ffffff; }
+  .diag-box ol { margin: 8px 0 0 0; padding-left: 22px; }
+  .diag-box li { margin: 4px 0; font-size: 14px; }
+  .diag-box li.ok { color: #7ee2a3; }
+  .diag-box li.error { color: #ffb3b3; }
+  .hidden { display: none !important; }
+
+  .queue-list { margin-top: 12px; }
+  .queue-item { overflow: hidden; padding: 11px 6px; border-top: 1px solid rgba(255,255,255,0.12); }
+  button.queue-item { display: block; width: 100%; min-height: 80px; padding: 12px 10px;
+    border: 0; border-top: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+    background: transparent; color: #ffffff; text-align: left; font-family: inherit; }
+  button.queue-item:active { background: rgba(29,185,84,0.18); }
+  .queue-play { float: right; margin: 10px 2px 0 10px; padding: 9px 16px; border-radius: 999px;
+    background: #1db954; color: #04150a; font-size: 15px; font-weight: 700; }
+  .queue-item img, .queue-thumb { float: left; width: 56px; height: 56px; border-radius: 10px; margin-right: 14px; background: #222222; }
+  .queue-thumb { background-color: #0a5c29; background: radial-gradient(circle at 35% 30%, #3ee07a, #0a5c29); }
+  .queue-name { font-size: 17px; font-weight: 700; padding-top: 4px; }
+  .queue-artist { font-size: 15px; color: #b5b5b5; margin-top: 2px; }
+  .queue-empty { color: #a8a8a8; font-size: 16px; padding: 12px 6px 4px 6px; }
+  .panel-note { color: #a8a8a8; font-size: 14px; line-height: 1.5; margin: 8px 0 0 0; }
+  .panel-note.error { color: #ffb3b3; }
+  .panel-note.ok { color: #7ee2a3; }
+  .device-btn { display: block; width: 100%; text-align: left; margin-top: 10px; padding: 14px 16px;
+    border-radius: 14px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.05);
+    color: #ffffff; font-size: 16px; }
+  .device-btn:active { background: rgba(255,255,255,0.14); }
+  .device-btn.active { border-color: #1db954; background: rgba(29,185,84,0.14); }
+  .device-name { font-weight: 700; }
+  .device-kind { display: block; margin-top: 3px; font-size: 14px; color: #b5b5b5; }
+  .device-badge { float: right; padding: 4px 10px; border-radius: 999px; background: #1db954;
+    color: #04150a; font-size: 13px; font-weight: 700; }
+  .list-item { overflow: hidden; padding: 10px 4px; border-top: 1px solid rgba(255,255,255,0.12); }
+  .list-item img, .list-thumb { float: left; width: 52px; height: 52px; border-radius: 10px; margin-right: 12px; background: #222222; }
+  .list-thumb { background-color: #0a5c29; background: radial-gradient(circle at 35% 30%, #3ee07a, #0a5c29); }
+  .list-actions { float: right; margin-left: 10px; }
+  .list-actions button { display: block; width: 104px; margin: 0 0 7px 0; }
+  .list-name { font-size: 16px; font-weight: 700; padding-top: 3px; overflow: hidden; }
+  .list-sub { font-size: 14px; color: #b5b5b5; margin-top: 2px; overflow: hidden; }
+  .playlist-detail { margin-top: 16px; }
+  /* Playlists como no Spotify: grade de capas grandes, parte do nome
+     embaixo cortado com reticencias. Floats, sem grid/flex: IE10. */
+  #playlistsList { overflow: hidden; }
+  .playlist-tile { float: left; width: 31.33%; margin: 0 1% 16px 1%; padding: 10px;
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 16px;
+    background: rgba(255,255,255,0.05); color: #ffffff; text-align: left; font-family: inherit; }
+  .playlist-tile:active { background: rgba(29,185,84,0.20); }
+  .playlist-cover { position: relative; display: block; width: 100%; height: 0; padding-top: 100%;
+    border-radius: 10px; overflow: hidden; background: #222222; }
+  .playlist-cover img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .playlist-cover-empty { background-color: #0a5c29; background: radial-gradient(circle at 35% 30%, #3ee07a, #0a5c29); }
+  .playlist-cover-letter { position: absolute; left: 0; right: 0; top: 50%; margin-top: -34px;
+    text-align: center; font-size: 58px; line-height: 68px; font-weight: 800; color: rgba(255,255,255,0.92); }
+  .playlist-tile-name { display: block; margin-top: 10px; font-size: 16px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .playlist-tile-sub { display: block; margin-top: 3px; font-size: 14px; color: #b5b5b5;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .playlist-detail-cover { float: left; width: 84px; height: 84px; margin: 2px 16px 12px 0;
+    border-radius: 12px; overflow: hidden; background-color: #0a5c29; background: radial-gradient(circle at 35% 30%, #3ee07a, #0a5c29); }
+  .playlist-detail-cover img { width: 100%; height: 100%; display: block; }
+  .playlist-detail-letter { display: block; text-align: center; font-size: 38px; line-height: 84px;
+    font-weight: 800; color: rgba(255,255,255,0.92); }
+  #playlistTracks { clear: both; }
+  .search-row { margin-top: 12px; }
+  .lyrics-box { position: relative; max-height: 350px; overflow-y: auto; margin-top: 10px;
+    padding: 14px 10px; border-radius: 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.10); }
+  .lyric-line { font-size: 22px; font-weight: 700; line-height: 1.35; color: #8f8f8f;
+    padding: 9px 10px; border-radius: 10px; min-height: 30px; }
+  .lyric-line.current { color: #ffffff; background: rgba(29,185,84,0.20); font-size: 25px; }
+  .lyric-plain { font-size: 18px; line-height: 1.6; color: #e8e8e8; white-space: pre-wrap; padding: 4px 8px; }
+  .lyrics-empty { font-size: 17px; color: #a8a8a8; padding: 10px 8px; line-height: 1.5; }
+  .footer-note { text-align: center; color: #8f8f8f; font-size: 14px; margin-top: 30px; line-height: 1.55; }
+
+  /* Tela inicial estilo Spotify: pesquisa no topo, playlists, recentes
+     e a barrinha fixa do que está tocando. Floats, sem flex/grid: IE10. */
+  #homeView .panel { margin-top: 22px; }
+  .home-top { padding-top: 16px; }
+  .back-btn { position: absolute; left: 16px; top: 16px; z-index: 6; min-height: 52px;
+    padding: 13px 22px; font-size: 17px; }
+  .mini-player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; cursor: pointer;
+    -ms-touch-action: manipulation; touch-action: manipulation;
+    background: rgba(16,16,16,0.98); border-top: 1px solid rgba(255,255,255,0.22);
+    padding: 12px 16px 12px 16px;
+    padding-bottom: 12px;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 12px);
+    box-shadow: 0 -12px 34px rgba(0,0,0,0.55); }
+  .mini-progress { position: absolute; left: 0; top: -1px; right: 0; height: 3px; background: rgba(255,255,255,0.18); }
+  .mini-progress-fill { height: 3px; width: 0%; background: #1db954; }
+  .mini-inner { max-width: 760px; margin: 0 auto; overflow: hidden; }
+  .mini-cover, .mini-thumb { float: left; width: 58px; height: 58px; border-radius: 9px; margin-right: 14px; background: #222222; }
+  .mini-thumb { background-color: #0a5c29; background: radial-gradient(circle at 35% 30%, #3ee07a, #0a5c29); }
+  .mini-controls { float: right; margin-left: 10px; padding-top: 2px; }
+  .mini-btn { display: inline-block; vertical-align: middle; width: 54px; height: 54px; margin-left: 6px;
+    border-radius: 50%; border: 2px solid rgba(255,255,255,0.45); background: rgba(0,0,0,0.55); color: #ffffff; }
+  .mini-btn:active { background: rgba(255,255,255,0.20); }
+  .mini-btn[disabled] { opacity: 0.35; cursor: default; }
+  .mini-play { width: 60px; height: 60px; background: #1db954; border-color: #1db954; color: #04150a; }
+  .mini-play:active { background: #17a34a; }
+  .mini-btn svg { vertical-align: middle; }
+  .mini-text { overflow: hidden; padding-top: 6px; }
+  .mini-title { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-artist { font-size: 15px; color: #b5b5b5; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  @media (max-width: 640px) {
+    body { padding-left: 12px; padding-right: 12px; }
+    .top-actions { float: none; display: block; margin-top: 10px; }
+    .top-actions button { margin: 0 8px 8px 0; }
+    h1.track-title { font-size: 30px; }
+    .track-artist { font-size: 20px; }
+    .ctl { width: 74px; height: 74px; margin: 0 6px; }
+    .ctl-main { width: 98px; height: 98px; }
+    .panel { padding: 20px 17px 22px 17px; }
+    .volume-box { display: block; margin: 12px 0 0 0; }
+    .list-actions button { width: 92px; }
+    .mini-cover, .mini-thumb { width: 48px; height: 48px; margin-right: 10px; }
+    .mini-btn { width: 46px; height: 46px; margin-left: 3px; }
+    .mini-play { width: 52px; height: 52px; }
+    .mini-title { font-size: 16px; }
+    .mini-artist { font-size: 14px; }
+    .back-btn { left: 10px; top: 10px; padding: 11px 18px; }
+    .playlist-tile { width: 48%; margin: 0 1% 14px 1%; padding: 9px; }
+    .playlist-cover-letter { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-layer"><img id="bgImg" alt=""></div>
+<div class="bg-shade"></div>
+
+<div class="page">
+  <!-- Tela inicial: pesquisa no topo, playlists, últimas tocadas.
+       Os painéis de pesquisa e playlists moram aqui na inicial e descem
+       para a tela do disco quando ela abre (o script move os painéis). -->
+  <section id="homeView">
+    <div class="topbar home-top">
+      <span class="status-pill"><span id="homeStatusDot" class="status-dot"></span><span id="homeStatusText">Não conectado</span></span>
+      <span class="top-actions">
+        <button type="button" class="btn btn-small" id="btnOpenDiscHome">Abrir o disco</button>
+        <button type="button" class="btn-ghost btn-small" id="btnShowPrepHome">Preparar conexão</button>
+        <button type="button" class="btn-ghost btn-small" id="btnShowConfigHome">Configurar</button>
+      </span>
+    </div>
+    <div class="warn-box" id="scriptWarn"><strong>A página ainda não ligou.</strong> Se esta mensagem não sumir em alguns segundos, o navegador bloqueou o JavaScript do arquivo. No Surface, se aparecer uma barra perguntando, toque em <strong>Permitir conteúdo bloqueado</strong> e atualize a página. Se não aparecer barra nenhuma, feche o arquivo e abra de novo o arquivo novo que você baixou. Sem o JavaScript, os botões não funcionam e não dá para conectar.</div>
+    <div class="message" id="homeMessage" role="status"></div>
+    <div class="scope-banner hidden" id="homeScopeBanner">
+      <span id="homeScopeText"></span><br>
+      <button type="button" class="btn btn-small" id="btnScopePrepHome">Preparar conexão de novo</button>
+    </div>
+    <div id="homeSearchSlot">
+  <section class="panel" id="searchPanel">
+    <h2>Pesquisa</h2>
+    <p>Pesquise uma música para tocar agora ou colocar na fila.</p>
+    <div class="field-row search-row">
+      <span class="side"><button type="button" class="btn" id="btnSearch">Pesquisar</button></span>
+      <div class="grow"><input type="text" id="searchInput" autocomplete="off" placeholder="Nome da música ou do artista"></div>
+    </div>
+    <div id="searchResults"></div>
+    <p class="panel-note" id="searchNote"></p>
+  </section>
+    </div>
+    <div id="homePlaylistsSlot">
+  <section class="panel" id="playlistsPanel">
+    <h2>Minhas playlists</h2>
+    <p>Toque numa capa para abrir a playlist e ver as músicas dela. Dentro dela, toque numa música para tocar ou em Tocar playlist para tocar a playlist inteira.</p>
+    <div id="playlistsList">
+      <div class="queue-empty">Conecte seu Spotify para ver suas playlists.</div>
+    </div>
+    <p class="panel-note" id="playlistsNote"></p>
+    <div class="button-row">
+      <button type="button" class="btn-ghost" id="btnRefreshPlaylists">Atualizar playlists</button>
+    </div>
+    <div class="playlist-detail hidden" id="playlistDetail">
+      <div class="playlist-detail-cover" id="playlistDetailCover"></div>
+      <h3 id="playlistDetailName"></h3>
+      <p class="panel-note" id="playlistCount"></p>
+      <div class="button-row">
+        <button type="button" class="btn" id="btnPlayPlaylist">Tocar playlist</button>
+        <button type="button" class="btn-ghost" id="btnClosePlaylist">Fechar</button>
+      </div>
+      <div id="playlistTracks"></div>
+      <div class="button-row">
+        <button type="button" class="btn hidden" id="btnMorePlaylistTracks">Ver mais músicas</button>
+      </div>
+      <p class="panel-note" id="playlistTracksNote"></p>
+    </div>
+  </section>
+    </div>
+    <section class="panel" id="recentPanel">
+      <h2>Últimas músicas tocadas</h2>
+      <p>Toque em uma música para tocar de novo e abrir o disco, ou coloque na fila.</p>
+      <div id="recentList">
+        <div class="queue-empty">Conecte seu Spotify para ver as últimas músicas que tocaram.</div>
+      </div>
+      <p class="panel-note" id="recentNote"></p>
+      <div class="button-row">
+        <button type="button" class="btn-ghost" id="btnRefreshRecent">Atualizar últimas tocadas</button>
+      </div>
+    </section>
+  </section>
+
+  <div id="discView" class="hidden">
+  <section class="player">
+    <div class="disc-stage" id="discStage">
+    <button type="button" class="btn-ghost back-btn" id="btnBackHome">&#8249; Voltar</button>
+    <div class="disc-wrap" id="discWrap">
+      <div class="disc" id="disc">
+        <div class="album-cover">
+          <div class="album-label" id="albumLabel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 18V5l12-2v13" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="6" cy="18" r="3" fill="#ffffff"/>
+              <circle cx="18" cy="16" r="3" fill="#ffffff"/>
+            </svg>
+            <span id="albumLabelText"></span>
+          </div>
+          <img class="album-img hidden" id="albumImg" alt="Capa do álbum da música atual">
+        </div>
+        <div class="groove g1"></div>
+        <div class="groove g2"></div>
+        <div class="groove g3"></div>
+        <div class="groove g4"></div>
+        <div class="groove g5"></div>
+        <div class="groove g6"></div>
+        <div class="groove g7"></div>
+        <div class="center-label" aria-hidden="true">
+          <svg viewBox="0 0 100 100" fill="none">
+            <path d="M14 37c24-10 50-8 73 5" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+            <path d="M17 55c21-8 43-6 64 4" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+            <path d="M20 71c18-6 36-5 54 3" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="hole"></div>
+        <div class="marker"></div>
+      </div>
+      <div class="shine"></div>
+      <button type="button" class="tonearm" id="tonearm" aria-label="Tocar ou pausar tocando na agulha" title="Toque na agulha para tocar ou pausar">
+        <span class="counterweight"></span>
+        <span class="arm"></span>
+        <span class="head"></span>
+        <span class="needle"></span>
+        <span class="pivot"></span>
+      </button>
+    </div>
+    </div>
+
+    <div class="topbar">
+      <span class="status-pill"><span id="statusDot" class="status-dot"></span><span id="statusText">Não conectado</span></span>
+      <span class="top-actions">
+        <button type="button" class="btn btn-small" id="btnShowPrep">Preparar conexão</button>
+        <button type="button" class="btn-ghost btn-small" id="btnShowConfig">Configurar</button>
+      </span>
+    </div>
+
+    <h1 class="track-title" id="trackTitle">Nenhuma música ainda</h1>
+    <p class="track-artist" id="trackArtist">Conecte seu Spotify para o disco começar</p>
+    <p class="track-meta" id="trackMeta"></p>
+    <p class="device-line" id="deviceLine"></p>
+
+    <div class="progress-wrap">
+      <div class="progress-track" id="progressTrack" title="Toque para ir para um ponto da música">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-times">
+        <span class="t-now" id="timeNow">0:00</span>
+        <span class="t-total" id="timeTotal">0:00</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="ctl" id="btnPrev" aria-label="Música anterior">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+      </button>
+      <button type="button" class="ctl ctl-main" id="btnPlay" aria-label="Tocar ou pausar">
+        <svg id="iconPlay" width="48" height="48" viewBox="0 0 24 24" fill="#04150a" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+        <svg id="iconPause" class="hidden" width="48" height="48" viewBox="0 0 24 24" fill="#04150a" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button type="button" class="ctl" id="btnNext" aria-label="Próxima música">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+      </button>
+    </div>
+
+    <div class="secondary">
+      <button type="button" class="btn-ghost btn-small" id="btnShuffle">Aleatório</button>
+      <button type="button" class="btn-ghost btn-small" id="btnRepeat">Repetir</button>
+      <span class="volume-box">Volume <input type="range" id="volumeRange" min="0" max="100" value="50" disabled> <span class="volume-value" id="volumeValue">50%</span></span>
+    </div>
+    <p class="volume-note" id="volumeNote"></p>
+
+    <div class="message" id="message" role="status"></div>
+    <div class="scope-banner hidden" id="discScopeBanner">
+      <span id="discScopeText"></span><br>
+      <button type="button" class="btn btn-small" id="btnScopePrepDisc">Preparar conexão de novo</button>
+    </div>
+  </section>
+
+  <section class="panel" id="lyricsPanel">
+    <h2>Letra</h2>
+    <p>A linha que está sendo cantada acende e a letra rola junto, igual ao karaokê.</p>
+    <div class="lyrics-box" id="lyricsBox">
+      <div class="lyrics-empty">Quando uma música tocar, a letra aparece aqui.</div>
+    </div>
+    <p class="panel-note" id="lyricsNote"></p>
+  </section>
+
+  <section class="panel" id="devicesPanel">
+    <h2>Aparelhos</h2>
+    <p>Toque em um aparelho para passar a música para ele: Alexa, celular, computador e outros aparelhos do Spotify Connect.</p>
+    <div id="devicesList">
+      <div class="queue-empty">Conecte seu Spotify para ver os aparelhos disponíveis.</div>
+    </div>
+    <p class="panel-note" id="devicesNote"></p>
+    <div class="button-row">
+      <button type="button" class="btn-ghost" id="btnRefreshDevices">Atualizar aparelhos</button>
+    </div>
+  </section>
+
+  <section class="panel" id="queuePanel">
+    <h2>A seguir na fila</h2>
+    <p>Toque em uma música da fila para ela tocar agora. Role para baixo para ver todas as que o Spotify mandou, sem corte.</p>
+    <p class="panel-note" id="queueCount"></p>
+    <div class="queue-list" id="queueList">
+      <div class="queue-empty">Quando estiver conectado e tocando, as próximas músicas aparecem aqui.</div>
+    </div>
+    <p class="panel-note" id="queueNote"></p>
+  </section>
+
+  <div id="discPlaylistsSlot"></div>
+
+  <div id="discSearchSlot"></div>
+  </div>
+
+  <section class="panel hidden" id="prepPanel">
+    <h2>Preparar a conexão</h2>
+    <p>Faça esta parte <strong>uma única vez</strong> no celular ou no computador. Ela gera os dois códigos que o Surface vai usar depois. O login moderno do Spotify pode não abrir no navegador antigo do Surface, por isso a preparação é feita aqui.</p>
+    <div class="message" id="prepMessage" role="status"></div>
+    <div class="warn-box hidden" id="prepFileWarn">Você está numa prévia, em outro endereço ou no arquivo baixado, então autorizar daqui não volta para o lugar certo — e endereço local dá o erro de <strong>localhost</strong>. Abra a página pública <a href="https://spotify-disco-surface.vercel.app/" target="_blank" rel="noopener">spotify-disco-surface.vercel.app</a> no celular ou no computador, cadastre a Redirect URI abaixo e autorize lá. Depois é só colar os códigos gerados aqui no Surface, na parte Configurar.</div>
+
+    <h3>1. Cadastre este endereço no Spotify</h3>
+    <p>No <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a>, crie um app (nome pode ser “Disco do Surface”) e cole este endereço exato, com a barra no final, em <strong>Redirect URIs</strong>:</p>
+    <label class="field-label" for="redirectUri">Redirect URI da página pública</label>
+    <div class="field-row">
+      <span class="side"><button type="button" class="btn-ghost btn-small" id="btnCopyRedirect">Copiar</button></span>
+      <div class="grow"><input type="text" id="redirectUri" readonly></div>
+    </div>
+    <p class="hint">Copie exatamente assim. Nunca cadastre <strong>localhost</strong>: ele só existe na prévia e dá “conexão recusada”. O Spotify só aceita o endereço idêntico ao cadastrado.</p>
+
+    <h3>2. Cole o Client ID do seu app</h3>
+    <label class="field-label" for="prepClientId">Client ID</label>
+    <input type="text" id="prepClientId" autocomplete="off" placeholder="Cole aqui o Client ID que aparece no seu app">
+    <div class="button-row">
+      <button type="button" class="btn" id="btnAuthorize">Autorizar no Spotify</button>
+    </div>
+    <div class="hidden" id="prepAlt">
+      <p><strong>Você está no arquivo do Surface.</strong> O Spotify só devolve a autorização para a página pública, então o código de conexão não é gerado aqui dentro do arquivo: ele é gerado lá e depois você cola os dois códigos aqui embaixo, na parte <strong>Configurar</strong>.</p>
+      <ol>
+        <li>No celular ou no computador, abra <strong>spotify-disco-surface.vercel.app</strong></li>
+        <li>Toque em <strong>Preparar conexão</strong>, cole o mesmo Client ID e toque em <strong>Autorizar no Spotify</strong></li>
+        <li>Volte aqui no Surface, na parte <strong>Configurar</strong>, cole o Client ID e o código de conexão gerados e toque em <strong>Salvar e conectar</strong></li>
+      </ol>
+      <div class="button-row">
+        <a class="btn" href="https://spotify-disco-surface.vercel.app/?preparar=1" target="_blank" rel="noopener">Abrir a página de preparação</a>
+        <button type="button" class="btn-ghost" id="btnGoConfig">Ir para Configurar e colar os códigos</button>
+      </div>
+      <p class="hint">Autorizar direto daqui não gera o código: o Spotify só devolve a autorização para a página pública, e é lá que os códigos aparecem. No celular ou no computador é rapidinho, uma única vez.</p>
+    </div>
+    <p class="hint">O Spotify vai pedir permissão para ver o que está tocando, controlar tocar, pausar, voltar e avançar, mudar o volume, trocar de aparelho, ver suas playlists e suas últimas músicas tocadas. A pesquisa usa essa mesma conexão. Não precisa da senha nesta página: o login é na tela do próprio Spotify. Se você já tinha códigos antigos e as playlists ou as últimas tocadas não aparecerem, prepare a conexão de novo para autorizar a leitura delas.</p>
+
+    <div id="prepResult" class="hidden">
+      <h3>3. Guarde estes dois códigos para o Surface</h3>
+      <div class="warn-box">Não compartilhe o código de conexão com ninguém. Quem tiver ele consegue ver e controlar seu Spotify. Cole só no seu Surface.</div>
+      <label class="field-label" for="resultClientId">Client ID</label>
+      <div class="field-row">
+        <span class="side"><button type="button" class="btn-ghost btn-small" id="btnCopyClient">Copiar</button></span>
+        <div class="grow"><input type="text" id="resultClientId" class="secret-field" readonly></div>
+      </div>
+      <label class="field-label" for="resultRefresh">Código de conexão (refresh token)</label>
+      <div class="field-row">
+        <span class="side"><button type="button" class="btn-ghost btn-small" id="btnCopyRefresh">Copiar</button></span>
+        <div class="grow"><input type="text" id="resultRefresh" class="secret-field" readonly></div>
+      </div>
+      <div class="button-row">
+        <button type="button" class="btn" id="btnUseHere">Usar nesta página também</button>
+        <button type="button" class="btn-ghost" id="btnDownload2">Baixar arquivo para o Surface</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="configPanel">
+    <h2>Configurar</h2>
+    <p id="configIntro">Na primeira abertura, cole os dois códigos gerados na preparação. Depois disso, a tela inicial abre direto e atualiza sozinha quando você trocar a música no celular, no computador ou na Alexa.</p>
+    <div class="message" id="configMessage" role="status"></div>
+
+    <label class="field-label" for="cfgClientId">Client ID</label>
+    <input type="text" id="cfgClientId" autocomplete="off" placeholder="Client ID do seu app no Spotify">
+    <label class="field-label" for="cfgRefresh">Código de conexão (refresh token)</label>
+    <input type="password" id="cfgRefresh" autocomplete="off" placeholder="Cole aqui o código gerado na preparação">
+
+    <div class="button-row">
+      <button type="button" class="btn" id="btnConnect">Salvar e conectar</button>
+      <button type="button" class="btn-ghost" id="btnDownload">Baixar arquivo para o Surface</button>
+    </div>
+    <div class="button-row">
+      <button type="button" class="btn-ghost" id="btnDiag">Testar a conversa com o Spotify</button>
+      <a class="btn-ghost" href="https://spotify-disco-surface.vercel.app/" target="_blank" rel="noopener">Abrir a página pública neste aparelho</a>
+    </div>
+    <div class="diag-box hidden" id="diagBox">
+      <strong>Diagnóstico da conexão</strong> (sem mostrar seus códigos)
+      <ol id="diagList"></ol>
+    </div>
+    <div class="button-row">
+      <button type="button" class="btn-ghost btn-danger hidden" id="btnDisconnect">Apagar conexão salva</button>
+    </div>
+    <p class="hint">O arquivo baixado é esta mesma página em um arquivo só, leve e feito para o IE10 do Surface RT: sem recursos modernos, com botões grandes para o dedo. Passe o arquivo para o Surface e abra ele lá. Se o Surface mostrar uma barra perguntando, toque em Permitir conteúdo bloqueado, senão os botões não funcionam. Os códigos ficam salvos só neste aparelho, quando o navegador deixar salvar.</p>
+    <p class="hint">Se o IE10 bloquear a conversa direta do arquivo local com o Spotify (arquivo aberto do disco não tem endereço de site, e o navegador antigo pode barrar a leitura da resposta), a página tenta sozinha o caminho alternativo: uma ponte escondida com esta mesma página pública em HTTPS, que fala com o Spotify e devolve a resposta para o arquivo. Seus códigos não vão para nenhum servidor nosso: a ponte roda dentro do seu navegador e só conversa com o Spotify. Se nem a ponte abrir no Surface, toque em <strong>Abrir a página pública neste aparelho</strong> e cole os dois códigos lá: é a mesma página, com o mesmo disco.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Como funciona</h2>
+    <ol>
+      <li>A tela inicial é igual à do Spotify: pesquisa no topo, suas playlists, as últimas músicas tocadas e, embaixo, a barrinha com a música que está tocando, para pausar, voltar e avançar sem sair dela.</li>
+      <li>Tocando na barrinha, ou tocando uma música nova na pesquisa, numa playlist ou nas últimas tocadas, abre a tela do disco: primeiro só o disco ocupando a tela, e rolando para baixo nome da música, artista, aparelho, progresso, controles, volume, aparelhos, próximas da fila, playlists e pesquisa. O botão <strong>Voltar</strong> no canto do disco retorna para a tela inicial.</li>
+      <li>Na tela do disco, toque na <strong>agulha</strong>: pausado, ela entra no disco e a música toca; tocando, ela levanta e a música pausa. O botão grande de play faz a mesma coisa.</li>
+      <li>Prepare a conexão uma vez no celular ou computador, no botão <strong>Preparar conexão</strong> no topo da tela inicial.</li>
+      <li>Baixe o arquivo para o Surface, abra ele lá e cole os dois códigos na primeira vez.</li>
+      <li>Abra o Spotify no celular, no computador ou peça uma música para a Alexa, e dê o play uma vez.</li>
+      <li>Na tela do disco, embaixo dos controles ficam os aparelhos para trocar onde a música toca, as próximas da fila (role para baixo para ver todas as que o Spotify mandou), suas playlists em capas igual ao Spotify e a pesquisa. Na tela inicial dá para pesquisar, tocar numa capa para abrir a playlist e ver as músicas dela, e tocar de novo uma das últimas músicas. Os botões grandes controlam o Spotify de verdade.</li>
+    </ol>
+    <ul>
+      <li>Funciona para todas as músicas da sua conta, não é uma música fixa: trocou no celular, o disco troca junto em poucos segundos.</li>
+      <li>Na tela do disco, embaixo dos controles, a letra da música acende linha por linha conforme ela avança. Se a letra não tiver tempo marcado, ela aparece inteira sem destaque; se não for encontrada, aparece um aviso.</li>
+      <li>Os controles precisam de Spotify Premium, que você já tem.</li>
+      <li>O som continua saindo onde já estava tocando. O Surface é a tela e o controle, igual ao Spotify no relógio.</li>
+      <li>Se estiver tocando na Alexa, ela aparece como aparelho. O volume da Alexa nem sempre aceita mudar por aqui: quando não aceitar, a página avisa embaixo do volume e é só pedir pela voz (“Alexa, aumenta o volume”) ou pelo app do Spotify. No celular e no computador o volume muda direto na barrinha.</li>
+      <li>Se aparecer “nada tocando”, abra o Spotify em algum aparelho e toque uma música. Depois o disco encontra sozinho.</li>
+    </ul>
+  </section>
+
+  <p class="footer-note">Toque na agulha para tocar ou pausar: ela encosta no disco quando a música toca e levanta quando pausa.</p>
+</div>
+
+<!-- Barrinha do que está tocando: fixa embaixo na tela inicial.
+     Tocar nela abre o disco; os botões controlam sem sair da inicial. -->
+<div class="mini-player" id="miniPlayer" role="button" tabindex="0" aria-label="Abrir o disco" title="Toque para abrir o disco">
+  <div class="mini-progress"><div class="mini-progress-fill" id="miniProgressFill"></div></div>
+  <div class="mini-inner">
+    <div class="mini-controls">
+      <button type="button" class="mini-btn" id="btnMiniPrev" aria-label="Música anterior">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+      </button>
+      <button type="button" class="mini-btn mini-play" id="btnMiniPlay" aria-label="Tocar ou pausar">
+        <svg id="miniIconPlay" width="30" height="30" viewBox="0 0 24 24" fill="#04150a" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+        <svg id="miniIconPause" class="hidden" width="30" height="30" viewBox="0 0 24 24" fill="#04150a" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button type="button" class="mini-btn" id="btnMiniNext" aria-label="Próxima música">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+      </button>
+    </div>
+    <img class="mini-cover hidden" id="miniCover" alt="">
+    <div class="mini-thumb" id="miniThumb"></div>
+    <div class="mini-text">
+      <div class="mini-title" id="miniTitle">Nenhuma música ainda</div>
+      <div class="mini-artist" id="miniArtist">Conecte seu Spotify para começar</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Ligacao de emergencia dos botoes, em JavaScript bem antigo e simples,
+   sem armazenamento, sem rede e sem recurso moderno. Ela roda antes do
+   programa principal: se o programa principal tropecar no IE10 do
+   Surface, Abrir o disco, Configurar, Preparar conexao e Voltar ja
+   respondem, e os outros botoes mostram um aviso em vez de clique morto.
+   Quando o programa principal carrega, ele troca estes cliques pelos
+   de verdade (mesmo onclick, sem disparar duas vezes). */
+(function () {
+  function byId(id) { return document.getElementById(id); }
+  function bind(id, fn) {
+    var el = byId(id);
+    if (el) { el.onclick = fn; }
+  }
+  function msg(text) {
+    var ids = ["homeMessage", "message", "prepMessage", "configMessage"];
+    for (var i = 0; i < ids.length; i++) {
+      var box = byId(ids[i]);
+      if (box) { box.className = "message show error"; box.innerHTML = text; }
+    }
+  }
+  function showPanel(id) {
+    var panel = byId(id);
+    if (!panel) { return; }
+    panel.className = "panel";
+    try { if (panel.scrollIntoView) { panel.scrollIntoView(); } } catch (e) { /* ignora */ }
+  }
+  function togglePanel(id) {
+    var panel = byId(id);
+    if (!panel) { return; }
+    if (panel.className.indexOf("hidden") !== -1) { showPanel(id); }
+    else { panel.className = "panel hidden"; }
+  }
+  function showDisc() {
+    var home = byId("homeView"), disc = byId("discView"), mini = byId("miniPlayer");
+    if (home) { home.className = "hidden"; }
+    if (disc) { disc.className = ""; }
+    if (mini) { mini.className = "mini-player hidden"; }
+    try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
+  }
+  function showHome() {
+    var home = byId("homeView"), disc = byId("discView"), mini = byId("miniPlayer");
+    if (home) { home.className = ""; }
+    if (disc) { disc.className = "hidden"; }
+    if (mini) { mini.className = "mini-player"; }
+    try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
+  }
+  var notReady = "A página carregou, mas a parte da conexão ainda não ligou. " +
+    "Feche o arquivo e abra de novo. Se aparecer uma barra perguntando, " +
+    "toque em Permitir conteúdo bloqueado e atualize a página.";
+  function needMain() { msg(notReady); }
+  function miniNeedMain(ev) {
+    if (ev && ev.stopPropagation) { ev.stopPropagation(); }
+    if (ev) { ev.cancelBubble = true; }
+    msg(notReady);
+  }
+
+  bind("btnOpenDiscHome", showDisc);
+  bind("btnBackHome", showHome);
+  bind("miniPlayer", showDisc);
+  bind("btnShowConfigHome", function () { togglePanel("configPanel"); });
+  bind("btnShowConfig", function () { togglePanel("configPanel"); });
+  bind("btnShowPrepHome", function () { togglePanel("prepPanel"); });
+  bind("btnShowPrep", function () { togglePanel("prepPanel"); });
+  bind("btnScopePrepHome", function () { showPanel("prepPanel"); });
+  bind("btnScopePrepDisc", function () { showPanel("prepPanel"); });
+  bind("btnGoConfig", function () { showPanel("configPanel"); });
+  bind("btnAuthorize", function () {
+    var alt = byId("prepAlt"), warn = byId("prepFileWarn");
+    if (warn) { warn.className = "warn-box"; }
+    if (alt) { alt.className = ""; }
+    msg("A autorização é feita na página pública no celular ou no computador, " +
+      "seguindo o passo a passo abaixo do botão. Depois cole os dois códigos " +
+      "aqui no Surface, na parte Configurar.");
+    try { if (alt && alt.scrollIntoView) { alt.scrollIntoView(); } } catch (e) { /* ignora */ }
+  });
+  bind("btnSearch", needMain);
+  bind("btnConnect", needMain);
+  bind("btnDiag", needMain);
+  bind("btnUseHere", needMain);
+  bind("btnDownload", needMain);
+  bind("btnDownload2", needMain);
+  bind("btnPlay", needMain);
+  bind("tonearm", needMain);
+  bind("btnNext", needMain);
+  bind("btnPrev", needMain);
+  bind("btnShuffle", needMain);
+  bind("btnRepeat", needMain);
+  bind("btnMiniPlay", miniNeedMain);
+  bind("btnMiniNext", miniNeedMain);
+  bind("btnMiniPrev", miniNeedMain);
+  bind("btnRefreshPlaylists", needMain);
+  bind("btnRefreshRecent", needMain);
+  bind("btnRefreshDevices", needMain);
+  bind("btnCopyRedirect", needMain);
+  bind("btnCopyClient", needMain);
+  bind("btnCopyRefresh", needMain);
+
+  var warn = byId("scriptWarn");
+  if (warn) {
+    warn.className = "warn-box";
+    warn.innerHTML = "<strong>Página carregada e botões ligados.</strong> " +
+      "Esta faixa some sozinha em seguida. Se ela ficar, feche o arquivo e " +
+      "abra de novo; mesmo assim, Abrir o disco, Configurar e Preparar " +
+      "conexão já funcionam.";
+  }
+})();
+window.onerror = function (msg) {
+  if (window.__discoMainLoaded) { return false; }
+  var el = document.getElementById("scriptWarn");
+  if (el) {
+    el.className = "warn-box";
+    el.innerHTML = "<strong>Deu um erro nesta página:</strong> " +
+      String(msg || "erro desconhecido").replace(/</g, "&lt;") +
+      "<br>Feche o arquivo e abra de novo. Se aparecer uma barra perguntando, " +
+      "toque em Permitir conteúdo bloqueado. Se continuar, mande uma foto desta mensagem.";
+  }
+  return false;
+};
+</script>
+<script>
+(function () {
+  "use strict";
+
+  function $(id) { return document.getElementById(id); }
+  function trim(s) { return (s || "").replace(/^\s+|\s+$/g, ""); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function fmtTime(ms) {
+    if (!ms || ms < 0) { ms = 0; }
+    var total = Math.floor(ms / 1000);
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function getParam(name) {
+    var q = window.location.search || "";
+    if (q.charAt(0) === "?") { q = q.substring(1); }
+    var parts = q.split("&");
+    for (var i = 0; i < parts.length; i++) {
+      var eq = parts[i].indexOf("=");
+      var key = eq === -1 ? parts[i] : parts[i].substring(0, eq);
+      var val = eq === -1 ? "" : parts[i].substring(eq + 1);
+      try {
+        if (decodeURIComponent(key) === name) {
+          return decodeURIComponent(val.replace(/\+/g, " "));
+        }
+      } catch (e) { /* parametro quebrado: ignora */ }
+    }
+    return "";
+  }
+  function formEncode(obj) {
+    var out = [];
+    for (var k in obj) {
+      if (obj.hasOwnProperty(k)) { out.push(encodeURIComponent(k) + "=" + encodeURIComponent(obj[k])); }
+    }
+    return out.join("&");
+  }
+
+  /* ---------- ponte (relay) para o arquivo local do Surface ----------
+     O IE10 pode barrar a leitura da resposta do Spotify quando a pagina
+     foi aberta de um arquivo local (origem file/null, sem endereco de
+     site): o pedido sai, mas o navegador nao entrega a resposta ao
+     programa, e tudo vira "status 0". O XDomainRequest nao resolve:
+     ele exige o mesmo esquema da pagina (file nao combina com https),
+     so aceita GET/POST e nao manda o cabecalho Authorization.
+     A saida compativel com IE10 e a ponte por postMessage: o arquivo
+     carrega esta mesma pagina publica em HTTPS num quadro escondido
+     (?relay=1), pede para ela falar com o Spotify e recebe a resposta
+     de volta. Os codigos so viajam dentro do navegador, da pagina do
+     arquivo para a pagina publica, e dela direto para o Spotify.
+     Nada e guardado nem passa por servidor nosso.
+     A ponte so aceita pedidos para o Spotify e para a fonte de letras,
+     com os cabecalhos que a pagina usa, e so responde para a janela
+     que a carregou. */
+  function relayUrlAllowed(url) {
+    return typeof url === "string" && (
+      url.indexOf("https://api.spotify.com/v1/") === 0 ||
+      url === "https://accounts.spotify.com/api/token" ||
+      url.indexOf("https://lrclib.net/api/") === 0);
+  }
+  if (getParam("relay") === "1") {
+    document.title = "Ponte do Spotify Disco";
+    if (document.body) {
+      document.body.innerHTML = "<p style='font-family:Segoe UI,Arial,sans-serif;" +
+        "color:#fff;background:#050505;padding:24px;font-size:18px;line-height:1.5'>" +
+        "Esta é a ponte do Spotify Disco. Ela trabalha escondida dentro do " +
+        "arquivo do Surface, falando com o Spotify por ele. Para usar o disco, " +
+        "abra a página principal.</p>";
+    }
+    var relayReply = function (obj) {
+      try { window.parent.postMessage(JSON.stringify(obj), "*"); } catch (e) { /* sem pai */ }
+    };
+    var onRelayMessage = function (ev) {
+      var msg = null;
+      try { msg = JSON.parse(ev.data); } catch (e) { msg = null; }
+      if (!msg || msg.discoRelay !== 1) { return; }
+      if (msg.type === "ping") {
+        relayReply({ discoRelay: 1, type: "ready" });
+        return;
+      }
+      if (msg.type !== "request" || !msg.id) { return; }
+      var method = String(msg.method || "GET").toUpperCase();
+      var methods = { GET: 1, POST: 1, PUT: 1, DELETE: 1 };
+      if (!methods[method] || !relayUrlAllowed(msg.url) ||
+          (msg.body && String(msg.body).length > 30000)) {
+        relayReply({ discoRelay: 1, type: "response", id: msg.id, status: 0,
+          data: null, kind: "relay-recusado" });
+        return;
+      }
+      var req = null;
+      try { req = new XMLHttpRequest(); } catch (e0) { req = null; }
+      if (!req) {
+        relayReply({ discoRelay: 1, type: "response", id: msg.id, status: 0,
+          data: null, kind: "sem-xhr" });
+        return;
+      }
+      var started = new Date().getTime();
+      var finished = false;
+      var finish = function (status, data, kind) {
+        if (finished) { return; }
+        finished = true;
+        relayReply({ discoRelay: 1, type: "response", id: msg.id,
+          status: status, data: data, kind: kind,
+          ms: new Date().getTime() - started });
+      };
+      try { req.open(method, msg.url, true); }
+      catch (e1) { finish(0, null, "erro-abrir"); return; }
+      var headers = msg.headers || {};
+      var allowedHeaders = { "Authorization": 1, "Content-Type": 1 };
+      for (var k in headers) {
+        if (headers.hasOwnProperty(k) && allowedHeaders[k]) {
+          try { req.setRequestHeader(k, String(headers[k])); } catch (e2) { /* ignora */ }
+        }
+      }
+      try { req.timeout = 15000; } catch (e3) { /* IE antigo */ }
+      req.ontimeout = function () { finish(0, null, "timeout"); };
+      req.onerror = function () { finish(0, null, "erro-rede"); };
+      req.onreadystatechange = function () {
+        if (req.readyState !== 4 || finished) { return; }
+        var data = null, status = 0;
+        try { status = req.status; } catch (e4) { status = 0; }
+        try { if (req.responseText) { data = JSON.parse(req.responseText); } }
+        catch (e5) { data = null; }
+        finish(status, data, status ? "http" : "status-0");
+      };
+      try { req.send(msg.body || null); }
+      catch (e6) { finish(0, null, "erro-enviar"); }
+    };
+    if (window.addEventListener) { window.addEventListener("message", onRelayMessage, false); }
+    else if (window.attachEvent) { window.attachEvent("onmessage", onRelayMessage); }
+    relayReply({ discoRelay: 1, type: "ready" });
+    return;
+  }
+
+  var els = {
+    statusDot: $("statusDot"), statusText: $("statusText"),
+    disc: $("disc"), discWrap: $("discWrap"), discStage: $("discStage"), tonearm: $("tonearm"),
+    albumImg: $("albumImg"), albumLabel: $("albumLabel"), albumLabelText: $("albumLabelText"),
+    bgImg: $("bgImg"), title: $("trackTitle"), artist: $("trackArtist"),
+    meta: $("trackMeta"), device: $("deviceLine"),
+    progressTrack: $("progressTrack"), progressFill: $("progressFill"),
+    timeNow: $("timeNow"), timeTotal: $("timeTotal"),
+    btnPrev: $("btnPrev"), btnPlay: $("btnPlay"), btnNext: $("btnNext"),
+    iconPlay: $("iconPlay"), iconPause: $("iconPause"),
+    btnShuffle: $("btnShuffle"), btnRepeat: $("btnRepeat"), volume: $("volumeRange"),
+    volumeValue: $("volumeValue"), volumeNote: $("volumeNote"),
+    homeScopeBanner: $("homeScopeBanner"), homeScopeText: $("homeScopeText"),
+    discScopeBanner: $("discScopeBanner"), discScopeText: $("discScopeText"),
+    message: $("message"), queueList: $("queueList"), queueNote: $("queueNote"), queueCount: $("queueCount"),
+    configPanel: $("configPanel"), prepPanel: $("prepPanel"), queuePanel: $("queuePanel"),
+    cfgClientId: $("cfgClientId"), cfgRefresh: $("cfgRefresh"),
+    prepClientId: $("prepClientId"), redirectUri: $("redirectUri"),
+    prepResult: $("prepResult"), resultClientId: $("resultClientId"), resultRefresh: $("resultRefresh"),
+    btnDisconnect: $("btnDisconnect"), prepFileWarn: $("prepFileWarn"),
+    prepMessage: $("prepMessage"), configMessage: $("configMessage"), prepAlt: $("prepAlt"),
+    devicesPanel: $("devicesPanel"), devicesList: $("devicesList"), devicesNote: $("devicesNote"),
+    playlistsList: $("playlistsList"), playlistsNote: $("playlistsNote"),
+    playlistDetail: $("playlistDetail"), playlistDetailName: $("playlistDetailName"),
+    playlistTracks: $("playlistTracks"), playlistTracksNote: $("playlistTracksNote"),
+    playlistCount: $("playlistCount"), playlistDetailCover: $("playlistDetailCover"),
+    searchInput: $("searchInput"), searchResults: $("searchResults"), searchNote: $("searchNote"),
+    homeView: $("homeView"), discView: $("discView"),
+    homeSearchSlot: $("homeSearchSlot"), homePlaylistsSlot: $("homePlaylistsSlot"),
+    discPlaylistsSlot: $("discPlaylistsSlot"), discSearchSlot: $("discSearchSlot"),
+    searchPanel: $("searchPanel"), playlistsPanel: $("playlistsPanel"),
+    recentList: $("recentList"), recentNote: $("recentNote"),
+    homeMessage: $("homeMessage"), homeStatusDot: $("homeStatusDot"), homeStatusText: $("homeStatusText"),
+    miniPlayer: $("miniPlayer"), miniCover: $("miniCover"), miniThumb: $("miniThumb"),
+    miniTitle: $("miniTitle"), miniArtist: $("miniArtist"), miniProgressFill: $("miniProgressFill"),
+    btnMiniPrev: $("btnMiniPrev"), btnMiniPlay: $("btnMiniPlay"), btnMiniNext: $("btnMiniNext"),
+    miniIconPlay: $("miniIconPlay"), miniIconPause: $("miniIconPause"),
+    btnBackHome: $("btnBackHome"),
+    lyricsBox: $("lyricsBox"), lyricsNote: $("lyricsNote"), scriptWarn: $("scriptWarn"),
+    diagBox: $("diagBox"), diagList: $("diagList")
+  };
+
+  var state = {
+    mode: "off",            /* off | real | demo */
+    clientId: "", refreshToken: "", accessToken: "", tokenExpiresAt: 0,
+    isPlaying: false, trackId: "", durationMs: 0,
+    progressMs: 0, progressAt: 0, shuffle: false, repeat: "off",
+    angle: 0, pollTimer: null, queueTimer: null, deviceTimer: null, refreshing: false,
+    devices: [], playlists: [], currentPlaylist: null, playlistTracks: [], searchResults: [], queueItems: [],
+    queueSig: "", playlistSeq: 0, playlistOffset: 0, playlistTotal: null,
+    playlistHasMore: false, playlistLoading: false,
+    recent: [], recentTimer: null, view: "home",
+    scopes: "", activeDevice: null, volumeBlockedFor: "", volumeTouchedAt: 0,
+    confirmTimer: null, lastPollProgress: -1, lastPollAt: 0, lastPollTrack: "",
+    stalledPaused: false,
+    lyrics: { key: "", mode: "none", lines: [], els: [], current: -1 },
+    transport: "direct", diagActive: false,
+    demoIndex: 0, demoPlaying: false, demoProgress: 42000, demoDevice: 0
+  };
+
+  /* ---------- mensagens e status ---------- */
+  function showMessage(text, kind) {
+    /* A mesma mensagem em todas as caixas: quem clicou ve o retorno
+       onde esta (inicial, disco, Preparar ou Configurar), nunca um
+       clique morto com o aviso escondido no topo da pagina. */
+    var boxes = [els.message, els.homeMessage, els.prepMessage, els.configMessage];
+    for (var i = 0; i < boxes.length; i++) {
+      if (!boxes[i]) { continue; }
+      if (!text) { boxes[i].className = "message"; boxes[i].innerHTML = ""; }
+      else {
+        boxes[i].className = "message show" + (kind ? " " + kind : "");
+        boxes[i].innerHTML = esc(text);
+      }
+    }
+  }
+  function setStatus(text, kind) {
+    els.statusText.innerHTML = esc(text);
+    els.statusDot.className = "status-dot" + (kind ? " " + kind : "");
+    els.homeStatusText.innerHTML = esc(text);
+    els.homeStatusDot.className = "status-dot" + (kind ? " " + kind : "");
+  }
+  function setControlsEnabled(on) {
+    /* Play, voltar, avancar, aleatorio e repetir ficam sempre clicaveis:
+       sem conexao eles mostram o aviso do que falta, em vez de parecer
+       que a pagina morreu. So o volume desliga sem aparelho tocando. */
+    if (!on) { els.volume.disabled = true; }
+  }
+  function needConnection(what) {
+    showMessage("Conecte seu Spotify primeiro para " + what +
+      ". Cole os dois códigos na parte Configurar, aqui embaixo. Se ainda não tem os códigos, toque em Preparar conexão no topo e faça essa parte no celular ou computador.", "error");
+    els.configPanel.className = "panel";
+  }
+  function setPlayIcon(playing) {
+    els.iconPlay.setAttribute("class", playing ? "hidden" : "");
+    els.iconPause.setAttribute("class", playing ? "" : "hidden");
+    els.miniIconPlay.setAttribute("class", playing ? "hidden" : "");
+    els.miniIconPause.setAttribute("class", playing ? "" : "hidden");
+    els.tonearm.className = "tonearm" + (playing ? " on" : "");
+    els.tonearm.setAttribute("aria-pressed", playing ? "true" : "false");
+    els.tonearm.setAttribute("aria-label", playing ?
+      "Pausar tocando na agulha" : "Tocar tocando na agulha");
+  }
+
+  /* ---------- duas telas: inicial e disco ----------
+     Pesquisa e playlists são os mesmos painéis nas duas telas: na inicial
+     ficam no topo e embaixo da pesquisa; no disco, depois da fila. */
+  function showHome() {
+    state.view = "home";
+    els.homeSearchSlot.appendChild(els.searchPanel);
+    els.homePlaylistsSlot.appendChild(els.playlistsPanel);
+    els.homeView.className = "";
+    els.discView.className = "hidden";
+    els.miniPlayer.className = "mini-player";
+    window.scrollTo(0, 0);
+  }
+  function showDisc() {
+    state.view = "disc";
+    els.discPlaylistsSlot.appendChild(els.playlistsPanel);
+    els.discSearchSlot.appendChild(els.searchPanel);
+    els.homeView.className = "hidden";
+    els.discView.className = "";
+    els.miniPlayer.className = "mini-player hidden";
+    window.scrollTo(0, 0);
+    fitDisc();
+    updateLyricsHighlight();
+    scrollLyricsToCurrent(true);
+  }
+
+  /* Navegacao ligada ja no comeco: mesmo se alguma parte depois falhar,
+     Configurar, Preparar conexao e Abrir o disco respondem. */
+  function bindNav() {
+    var openDisc = $("btnOpenDiscHome");
+    if (openDisc) { openDisc.onclick = function () { showDisc(); }; }
+    var ids = [["btnShowConfigHome", "config"], ["btnShowConfig", "config"],
+               ["btnShowPrepHome", "prep"], ["btnShowPrep", "prep"]];
+    for (var i = 0; i < ids.length; i++) {
+      (function (id, which) {
+        var b = $(id);
+        if (!b) { return; }
+        b.onclick = function () {
+          var panel = which === "config" ? els.configPanel : els.prepPanel;
+          var wasHidden = panel.className.indexOf("hidden") !== -1;
+          panel.className = "panel" + (wasHidden ? "" : " hidden");
+          if (wasHidden && panel.scrollIntoView) { panel.scrollIntoView(); }
+        };
+      })(ids[i][0], ids[i][1]);
+    }
+    if (els.miniPlayer) { els.miniPlayer.onclick = function () { showDisc(); }; }
+    if (els.btnBackHome) { els.btnBackHome.onclick = function () { showHome(); }; }
+  }
+  try { bindNav(); } catch (eBind) { /* os botoes de emergencia ja estao ligados */ }
+
+  /* ---------- salvar códigos neste aparelho (só se o navegador deixar) ---------- */
+  var memCreds = { clientId: "", refreshToken: "" };
+  function saveCreds() {
+    memCreds.clientId = state.clientId;
+    memCreds.refreshToken = state.refreshToken;
+    var saved = false;
+    try {
+      window.localStorage.setItem("disco_client_id", state.clientId);
+      window.localStorage.setItem("disco_refresh_token", state.refreshToken);
+      saved = window.localStorage.getItem("disco_client_id") === state.clientId;
+    } catch (e) { saved = false; }
+    if (!saved) {
+      try {
+        var exp = new Date();
+        exp.setTime(exp.getTime() + 180 * 24 * 60 * 60 * 1000);
+        document.cookie = "disco_client_id=" + encodeURIComponent(state.clientId) + "; expires=" + exp.toUTCString() + "; path=/";
+        document.cookie = "disco_refresh_token=" + encodeURIComponent(state.refreshToken) + "; expires=" + exp.toUTCString() + "; path=/";
+        saved = (document.cookie || "").indexOf("disco_client_id=") !== -1;
+      } catch (e2) { saved = false; }
+    }
+    state.storageOk = saved;
+    return saved;
+  }
+  function loadCreds() {
+    var cid = "", ref = "";
+    try {
+      cid = window.localStorage.getItem("disco_client_id") || "";
+      ref = window.localStorage.getItem("disco_refresh_token") || "";
+    } catch (e) { cid = ""; ref = ""; }
+    if (!cid || !ref) {
+      try {
+        var parts = (document.cookie || "").split(";");
+        for (var i = 0; i < parts.length; i++) {
+          var part = trim(parts[i]);
+          var eq = part.indexOf("=");
+          if (eq === -1) { continue; }
+          var key = part.substring(0, eq);
+          var val = part.substring(eq + 1);
+          if (key === "disco_client_id") { cid = decodeURIComponent(val); }
+          if (key === "disco_refresh_token") { ref = decodeURIComponent(val); }
+        }
+      } catch (e2) { /* ignora */ }
+    }
+    if (!cid) { cid = memCreds.clientId; }
+    if (!ref) { ref = memCreds.refreshToken; }
+    return { clientId: cid, refreshToken: ref };
+  }
+  function clearCreds() {
+    memCreds.clientId = "";
+    memCreds.refreshToken = "";
+    try {
+      window.localStorage.removeItem("disco_client_id");
+      window.localStorage.removeItem("disco_refresh_token");
+    } catch (e) { /* ignora */ }
+    try {
+      document.cookie = "disco_client_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+      document.cookie = "disco_refresh_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    } catch (e2) { /* ignora */ }
+  }
+
+  /* ---------- rede (XMLHttpRequest: funciona no IE10 e nos navegadores novos) ----------
+     Dois caminhos: direto, e pela ponte (página pública em HTTPS num
+     quadro escondido, via postMessage) quando o arquivo local e barrado
+     pelo IE10. Toda resposta leva um terceiro valor com o diagnóstico
+     da etapa: tipo de falha, tempo e caminho, sem nenhum código. */
+  var RELAY_PAGE_URL = "https://10180396-hub.github.io/spotify-disco-surface/?relay=1";
+  function isFilePage() {
+    return window.location.protocol === "file:";
+  }
+  function pageOriginText() {
+    if (isFilePage()) {
+      return "arquivo local (file://, sem endereço de site: origem file/null)";
+    }
+    return window.location.protocol + "//" + (window.location.hostname || "");
+  }
+  function shortUrl(url) {
+    var clean = String(url || "").split("?")[0];
+    return clean.replace("https://", "");
+  }
+  function diagReset() {
+    if (!els.diagBox || !els.diagList) { return; }
+    els.diagList.innerHTML = "";
+    els.diagBox.className = "diag-box";
+  }
+  function diagLog(text, kind) {
+    if (!els.diagBox || !els.diagList) { return; }
+    els.diagBox.className = "diag-box";
+    var li = document.createElement("li");
+    if (kind) { li.className = kind; }
+    li.innerHTML = esc(text);
+    els.diagList.appendChild(li);
+    while (els.diagList.childNodes.length > 40) {
+      els.diagList.removeChild(els.diagList.childNodes[0]);
+    }
+  }
+  function metaText(meta) {
+    if (!meta) { return ""; }
+    var parts = [];
+    if (meta.via) { parts.push(meta.via === "relay" ? "pela ponte" : "direto"); }
+    if (meta.kind) { parts.push(meta.kind); }
+    if (typeof meta.ms === "number") { parts.push(meta.ms + " ms"); }
+    return parts.length ? " (" + parts.join(", ") + ")" : "";
+  }
+
+  function xhrDirect(method, url, headers, body, done) {
+    var req = null;
+    try { req = new XMLHttpRequest(); } catch (e0) { req = null; }
+    var started = new Date().getTime();
+    if (!req) { done(0, null, { via: "direct", kind: "sem-xhr", ms: 0 }); return; }
+    var finished = false;
+    function finish(status, data, kind) {
+      if (finished) { return; }
+      finished = true;
+      done(status, data, { via: "direct", kind: kind,
+        ms: new Date().getTime() - started });
+    }
+    /* O IE guarda resposta de GET em cache e devolveria a música velha:
+       cada pedido leva um número novo no endereço. */
+    if (method === "GET") {
+      url += (url.indexOf("?") === -1 ? "?" : "&") + "_=" + new Date().getTime();
+    }
+    try { req.open(method, url, true); }
+    catch (e1) { finish(0, null, "erro-abrir"); return; }
+    if (headers) {
+      for (var k in headers) {
+        if (headers.hasOwnProperty(k)) {
+          try { req.setRequestHeader(k, headers[k]); } catch (e2) { /* ignora */ }
+        }
+      }
+    }
+    try { req.withCredentials = false; } catch (eW) { /* IE antigo */ }
+    try { req.timeout = 15000; } catch (e3) { /* IE antigo sem timeout */ }
+    req.ontimeout = function () { finish(0, null, "timeout"); };
+    req.onerror = function () { finish(0, null, "erro-rede-ou-cors"); };
+    req.onabort = function () { finish(0, null, "abortado"); };
+    req.onreadystatechange = function () {
+      if (req.readyState !== 4 || finished) { return; }
+      var data = null, status = 0;
+      try { status = req.status; } catch (e4) { status = 0; }
+      try {
+        if (req.responseText) { data = JSON.parse(req.responseText); }
+      } catch (e5) { data = null; }
+      finish(status, data, status ? "http" : "status-0");
+    };
+    try { req.send(body || null); }
+    catch (e6) { finish(0, null, "erro-enviar"); }
+  }
+
+  /* Cliente da ponte: carrega a página pública escondida uma vez e
+     troca mensagens em texto (o IE10 só manda texto no postMessage). */
+  var relay = { iframe: null, ready: false, waiters: [], pending: {}, seq: 0,
+    loading: false, failed: false };
+  function relaySend(obj) {
+    if (!relay.iframe || !relay.iframe.contentWindow) { return false; }
+    try {
+      relay.iframe.contentWindow.postMessage(JSON.stringify(obj),
+        "https://spotify-disco-surface.vercel.app");
+      return true;
+    } catch (e) { return false; }
+  }
+  function onParentMessage(ev) {
+    var msg = null;
+    try { msg = JSON.parse(ev.data); } catch (e) { msg = null; }
+    if (!msg || msg.discoRelay !== 1) { return; }
+    /* So aceita da ponte que esta página carregou (no IE10 a origem de
+       um arquivo local vem estranha, então a janela e a prova). */
+    var fromRelay = relay.iframe && ev.source === relay.iframe.contentWindow;
+    var fromPublic = ev.origin === "https://spotify-disco-surface.vercel.app";
+    if (!fromRelay && !fromPublic) { return; }
+    if (msg.type === "ready") {
+      if (!relay.ready) {
+        relay.ready = true;
+        relay.loading = false;
+        relay.failed = false;
+        if (state.diagActive) {
+          diagLog("Ponte aberta: a página pública em HTTPS carregou dentro " +
+            "do arquivo e respondeu.", "ok");
+        }
+        var waiters = relay.waiters;
+        relay.waiters = [];
+        for (var i = 0; i < waiters.length; i++) { waiters[i](true); }
+      }
+      return;
+    }
+    if (msg.type === "response" && msg.id && relay.pending[msg.id]) {
+      var entry = relay.pending[msg.id];
+      delete relay.pending[msg.id];
+      if (entry.timer) { window.clearTimeout(entry.timer); }
+      entry.done(msg.status || 0, msg.data || null,
+        { via: "relay", kind: msg.kind || "http", ms: msg.ms });
+    }
+  }
+  if (window.addEventListener) { window.addEventListener("message", onParentMessage, false); }
+  else if (window.attachEvent) { window.attachEvent("onmessage", onParentMessage); }
+
+  function ensureRelay(done) {
+    if (relay.ready) { done(true); return; }
+    relay.waiters.push(done);
+    if (relay.loading) { return; }
+    relay.loading = true;
+    relay.failed = false;
+    if (state.diagActive) {
+      diagLog("Abrindo a ponte: carregando a página pública em HTTPS " +
+        "escondida dentro do arquivo...");
+    }
+    if (!relay.iframe) {
+      relay.iframe = document.createElement("iframe");
+      relay.iframe.setAttribute("aria-hidden", "true");
+      relay.iframe.setAttribute("tabindex", "-1");
+      relay.iframe.style.position = "absolute";
+      relay.iframe.style.left = "-9999px";
+      relay.iframe.style.top = "0";
+      relay.iframe.style.width = "2px";
+      relay.iframe.style.height = "2px";
+      relay.iframe.style.border = "0";
+      document.body.appendChild(relay.iframe);
+    }
+    var settled = false;
+    var pingTimer = null;
+    var giveUp = function () {
+      if (settled || relay.ready) { return; }
+      settled = true;
+      relay.loading = false;
+      relay.failed = true;
+      if (pingTimer) { window.clearInterval(pingTimer); }
+      if (state.diagActive) {
+        diagLog("A ponte não respondeu em 15 segundos: a página pública " +
+          "em HTTPS não carregou dentro do arquivo neste navegador, ou " +
+          "ainda está numa versão sem a ponte.", "error");
+      }
+      var waiters = relay.waiters;
+      relay.waiters = [];
+      for (var i = 0; i < waiters.length; i++) { waiters[i](false); }
+    };
+    relay.iframe.onload = function () {
+      /* Carregou: chama a ponte até ela responder (o aviso de pronta
+         pode ter passado antes de a página começar a ouvir). */
+      relaySend({ discoRelay: 1, type: "ping" });
+      var tries = 0;
+      pingTimer = window.setInterval(function () {
+        tries++;
+        if (relay.ready || tries > 20) {
+          window.clearInterval(pingTimer);
+          return;
+        }
+        relaySend({ discoRelay: 1, type: "ping" });
+      }, 500);
+    };
+    try {
+      relay.iframe.src = RELAY_PAGE_URL + "&_=" + new Date().getTime();
+    } catch (e) { giveUp(); return; }
+    window.setTimeout(giveUp, 15000);
+  }
+
+  function xhrRelay(method, url, headers, body, done) {
+    var started = new Date().getTime();
+    ensureRelay(function (ok) {
+      if (!ok) {
+        done(0, null, { via: "relay", kind: "ponte-não-abriu",
+          ms: new Date().getTime() - started });
+        return;
+      }
+      relay.seq++;
+      var id = "r" + relay.seq + "-" + started;
+      var timer = window.setTimeout(function () {
+        if (relay.pending[id]) {
+          delete relay.pending[id];
+          done(0, null, { via: "relay", kind: "timeout-ponte",
+            ms: new Date().getTime() - started });
+        }
+      }, 20000);
+      relay.pending[id] = { done: done, timer: timer };
+      var sent = relaySend({ discoRelay: 1, type: "request", id: id,
+        method: method, url: url, headers: headers || {}, body: body || null });
+      if (!sent) {
+        delete relay.pending[id];
+        window.clearTimeout(timer);
+        done(0, null, { via: "relay", kind: "erro-enviar-ponte",
+          ms: new Date().getTime() - started });
+      }
+    });
+  }
+
+  function rememberTransport() {
+    try { window.localStorage.setItem("disco_transport", state.transport); }
+    catch (e) { /* arquivo local pode não deixar salvar */ }
+  }
+  function xhr(method, url, headers, body, done) {
+    if (state.transport === "relay") {
+      xhrRelay(method, url, headers, body, done);
+      return;
+    }
+    xhrDirect(method, url, headers, body, function (status, data, meta) {
+      /* Arquivo local barrado pelo navegador (status 0 sem resposta
+         legível): tenta o mesmo pedido pela ponte. Pedido com
+         Authorization passa por preflight antes de sair de verdade,
+         e renovar o acesso pode repetir sem estrago, então repetir
+         pela ponte não toca nem pula música duas vezes. */
+      if (status === 0 && isFilePage() && relayUrlAllowed(url)) {
+        if (state.diagActive) {
+          diagLog("Caminho direto barrado: " + method + " " + shortUrl(url) +
+            " voltou status 0" + metaText(meta) +
+            ". Tentando o mesmo pedido pela ponte...");
+        }
+        xhrRelay(method, url, headers, body, function (status2, data2, meta2) {
+          if (status2 !== 0) {
+            state.transport = "relay";
+            rememberTransport();
+            if (state.diagActive) {
+              diagLog("Pela ponte respondeu: HTTP " + status2 +
+                metaText(meta2) + ". Daqui em diante a página usa a ponte.", "ok");
+            }
+          }
+          done(status2, data2, meta2);
+        });
+        return;
+      }
+      done(status, data, meta);
+    });
+  }
+
+  /* Sondas sem nenhum código, para separar as causas: imagem não passa
+     por CORS, então se a imagem do Spotify carrega, internet e TLS
+     alcançaram o Spotify; se mesmo assim o XHR volta status 0, quem
+     barrou foi o navegador lendo a resposta do arquivo local. */
+  function probeImage(url, done) {
+    var started = new Date().getTime();
+    var img = new Image();
+    var finished = false;
+    var finish = function (ok) {
+      if (finished) { return; }
+      finished = true;
+      done(ok, new Date().getTime() - started);
+    };
+    img.onload = function () { finish(true); };
+    img.onerror = function () { finish(false); };
+    window.setTimeout(function () { finish(false); }, 10000);
+    img.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "_=" + started;
+  }
+  function runProbes(done) {
+    var result = { imgAccounts: null, xhrSimple: null, xhrPreflight: null,
+      relayProbe: null };
+    diagLog("Sonda 1: alcançar o Spotify sem CORS " +
+      "(imagem, sem códigos)...");
+    probeImage("https://open.spotify.com/favicon.ico", function (ok, ms) {
+      result.imgAccounts = ok;
+      diagLog(ok ?
+        "Sonda 1 respondeu (" + ms + " ms): internet e TLS alcançaram o Spotify." :
+        "Sonda 1 não respondeu (" + ms + " ms): nem a imagem do Spotify " +
+        "carregou neste navegador.", ok ? "ok" : "error");
+      diagLog("Sonda 2: leitura direta simples de api.spotify.com " +
+        "(sem Authorization, sem preflight; o esperado é HTTP 401)...");
+      xhrDirect("GET", "https://api.spotify.com/v1/me/player", null, null,
+        function (status, data, meta) {
+          result.xhrSimple = status;
+          diagLog("Sonda 2: HTTP " + status + metaText(meta) +
+            (status === 401 ? " (esperado: chegou e a resposta foi lida)." :
+              status === 0 ? " (o navegador não entregou a resposta)." : "."),
+            status !== 0 ? "ok" : "error");
+          diagLog("Sonda 3: leitura direta com Authorization " +
+            "(passa por preflight OPTIONS; o esperado é HTTP 401)...");
+          xhrDirect("GET", "https://api.spotify.com/v1/me/player",
+            { "Authorization": "Bearer sonda-diagnóstico" }, null,
+            function (status2, data2, meta2) {
+              result.xhrPreflight = status2;
+              diagLog("Sonda 3: HTTP " + status2 + metaText(meta2) +
+                (status2 === 401 ? " (esperado: preflight e leitura passaram)." :
+                  status2 === 0 ? " (preflight ou leitura barrados)." : "."),
+                status2 !== 0 ? "ok" : "error");
+              if (!isFilePage() && result.xhrSimple !== 0) {
+                done(result);
+                return;
+              }
+              diagLog("Sonda 4: leitura pela ponte (página pública em " +
+                "HTTPS; o esperado é HTTP 401)...");
+              xhrRelay("GET", "https://api.spotify.com/v1/me/player", null, null,
+                function (status3, data3, meta3) {
+                  result.relayProbe = status3;
+                  diagLog("Sonda 4: HTTP " + status3 + metaText(meta3) +
+                    (status3 === 401 ? " (esperado: a ponte fala com o Spotify)." :
+                      status3 === 0 ? " (a ponte também não conseguiu)." : "."),
+                    status3 !== 0 ? "ok" : "error");
+                  done(result);
+                });
+            });
+        });
+    });
+  }
+  function probeConclusion(result) {
+    if (result.relayProbe !== null && result.relayProbe !== 0 &&
+        result.xhrSimple === 0) {
+      return "Conclusão: a internet alcança o Spotify, mas o navegador " +
+        "barra a leitura direta a partir do arquivo local. A ponte " +
+        "funciona, então conectar pelo caminho alternativo resolve.";
+    }
+    if (result.imgAccounts && result.xhrSimple === 0 &&
+        result.relayProbe === 0) {
+      return "Conclusão: internet e TLS alcançaram o Spotify (a imagem " +
+        "carregou), mas o navegador barrou a leitura do arquivo local " +
+        "e a página pública não abriu dentro do arquivo. Toque em " +
+        "\"Abrir a página pública neste aparelho\" e cole os dois " +
+        "códigos la: e a mesma página, com o mesmo disco. Se ela também " +
+        "não abrir, mande uma foto deste diagnóstico.";
+    }
+    if (!result.imgAccounts && result.xhrSimple === 0) {
+      return "Conclusão: neste navegador, nem a imagem do Spotify " +
+        "carregou, então não dá para separar falta de rede de bloqueio " +
+        "do navegador antigo. Confira se outro site abre no Surface e " +
+        "mande uma foto deste diagnóstico.";
+    }
+    if (result.xhrSimple !== null && result.xhrSimple !== 0) {
+      return "Conclusão: a leitura direta do Spotify funciona neste " +
+        "aparelho. Se conectar falhar, o problema esta nos códigos ou " +
+        "na permissao, não na conversa.";
+    }
+    return "Conclusão: mande uma foto deste diagnóstico para eu ver " +
+      "em qual etapa parou.";
+  }
+  function api(method, path, done, bodyObj) {
+    var headers = { "Authorization": "Bearer " + state.accessToken };
+    var body = null;
+    if (bodyObj) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(bodyObj);
+    }
+    xhr(method, "https://api.spotify.com/v1" + path, headers, body, done);
+  }
+  function setNote(el, text, kind) {
+    el.className = "panel-note" + (kind ? " " + kind : "");
+    el.innerHTML = esc(text || "");
+  }
+  function smallImage(item) {
+    var images = null;
+    if (item && item.album && item.album.images) { images = item.album.images; }
+    else if (item && item.images) { images = item.images; }
+    if (images && images.length) { return images[images.length - 1].url; }
+    return "";
+  }
+  function apiErrorText(status, what) {
+    if (status === 403) {
+      return "O Spotify recusou " + what + ". Pode ser o aparelho (a Alexa recusa alguns comandos) ou a permissão: se for playlist, prepare a conexão de novo para autorizar a leitura das playlists.";
+    }
+    if (status === 404) {
+      return "Não achei aparelho ativo para " + what + ". Abra o Spotify no celular, no computador ou peça uma música para a Alexa, e tente de novo.";
+    }
+    if (status === 429) { return "O Spotify pediu para esperar um pouquinho. Tente de novo em alguns segundos."; }
+    if (status === 0) { return "A conversa com o Spotify foi barrada ou não respondeu (status 0). Toque em Configurar e em Testar a conversa com o Spotify para ver a etapa que parou."; }
+    return "Algo deu errado ao " + what + ". Tente de novo em alguns segundos.";
+  }
+
+  /* Permissoes que a pagina precisa. Token antigo, gerado antes de alguma
+     parte existir, pode vir sem uma delas: ai o Spotify recusa (403) so
+     aquela parte. A resposta de renovacao do token diz as permissoes
+     liberadas (campo scope), entao da para detectar e pedir para
+     preparar a conexao de novo, em vez de mostrar erro generico. */
+  var REQUIRED_SCOPES = ["user-read-playback-state", "user-read-currently-playing",
+    "user-modify-playback-state", "user-read-recently-played",
+    "playlist-read-private", "playlist-read-collaborative"];
+  function missingScopes() {
+    if (!state.scopes) { return []; }
+    var have = " " + state.scopes + " ";
+    var out = [];
+    for (var i = 0; i < REQUIRED_SCOPES.length; i++) {
+      if (have.indexOf(" " + REQUIRED_SCOPES[i] + " ") === -1) { out.push(REQUIRED_SCOPES[i]); }
+    }
+    return out;
+  }
+  function updateScopeBanner() {
+    var missing = missingScopes();
+    var text = "";
+    if (missing.length && state.mode === "real") {
+      text = "Sua conexão foi preparada antes e não liberou tudo que a página usa agora " +
+        "(controle e volume, playlists e últimas tocadas). Por isso alguma parte pode ser recusada. " +
+        "Prepare a conexão de novo uma vez e cole os códigos novos: aí libera tudo.";
+    }
+    els.homeScopeText.innerHTML = esc(text);
+    els.discScopeText.innerHTML = esc(text);
+    els.homeScopeBanner.className = "scope-banner" + (text ? "" : " hidden");
+    els.discScopeBanner.className = "scope-banner" + (text ? "" : " hidden");
+    return missing;
+  }
+  function showPrepPanel() {
+    els.prepPanel.className = "panel";
+    if (state.clientId) { els.prepClientId.value = state.clientId; }
+    if (els.prepPanel.scrollIntoView) { els.prepPanel.scrollIntoView(); }
+  }
+  function spotifyError(data) {
+    if (data && data.error) {
+      if (typeof data.error === "object") {
+        return { message: data.error.message || "", reason: data.error.reason || "" };
+      }
+      return { message: String(data.error), reason: data.error_description || "" };
+    }
+    return { message: "", reason: "" };
+  }
+
+  function refreshAccessToken(done) {
+    if (state.refreshing) { if (done) { done(false); } return; }
+    state.refreshing = true;
+    var body = formEncode({
+      grant_type: "refresh_token",
+      refresh_token: state.refreshToken,
+      client_id: state.clientId
+    });
+    if (state.diagActive) {
+      diagLog("Tentando renovar o acesso: POST accounts.spotify.com/api/token" +
+        (state.transport === "relay" ? " pela ponte..." : " direto..."));
+    }
+    xhr("POST", "https://accounts.spotify.com/api/token",
+      { "Content-Type": "application/x-www-form-urlencoded" }, body,
+      function (status, data, meta) {
+        state.refreshing = false;
+        if (state.diagActive) {
+          diagLog("Renovar o acesso respondeu: HTTP " + status + metaText(meta) +
+            (status === 200 ? " (acesso renovado)." :
+              status === 0 ? " (nenhuma resposta legível chegou ao programa)." :
+              " (o Spotify respondeu e recusou)."),
+            status === 200 ? "ok" : "error");
+        }
+        if (status === 200 && data && data.access_token) {
+          state.accessToken = data.access_token;
+          if (data.scope) { state.scopes = data.scope; }
+          updateScopeBanner();
+          state.tokenExpiresAt = new Date().getTime() + ((data.expires_in || 3600) - 60) * 1000;
+          if (data.refresh_token && data.refresh_token !== state.refreshToken) {
+            state.refreshToken = data.refresh_token;
+            els.cfgRefresh.value = state.refreshToken;
+            saveCreds();
+          }
+          if (done) { done(true, status, data, meta); }
+        } else {
+          if (done) { done(false, status, data, meta); }
+        }
+      });
+  }
+
+  /* ---------- primeira tela: só o disco, ocupando a tela inteira ---------- */
+  function fitDisc() {
+    var vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 640;
+    /* Disco o maior que couber na tela junto com o braço da agulha inteiro,
+       sem cortar nada. O resto da página fica rolando para baixo. */
+    var size = Math.min(Math.floor(vh * 0.84), Math.floor(vw * 0.82));
+    if (size < 200) { size = 200; }
+    /* A parte do disco sai da largura da página e ocupa a janela toda. */
+    els.discStage.style.width = "auto";
+    els.discStage.style.marginLeft = "0px";
+    var left = els.discStage.getBoundingClientRect().left;
+    els.discStage.style.width = vw + "px";
+    els.discStage.style.marginLeft = (-left) + "px";
+    els.discStage.style.height = vh + "px";
+    els.discStage.style.paddingTop = Math.floor((vh - size) / 2) + "px";
+    els.discWrap.style.width = size + "px";
+    /* Um pouco para a esquerda, para o braço da agulha caber à direita. */
+    var discLeft = Math.floor((vw - size) / 2 - size * 0.08);
+    if (discLeft < 8) { discLeft = 8; }
+    els.discWrap.style.marginLeft = discLeft + "px";
+    els.discWrap.style.marginRight = "0px";
+  }
+  if (window.addEventListener) {
+    window.addEventListener("resize", fitDisc, false);
+    window.addEventListener("orientationchange", fitDisc, false);
+  }
+
+  /* ---------- disco girando ---------- */
+  window.setInterval(function () {
+    try {
+      var playing = (state.mode === "real" && state.isPlaying) ||
+                    (state.mode === "demo" && state.demoPlaying);
+      if (playing) {
+        state.angle = (state.angle + 1.8) % 360;
+        var t = "rotate(" + state.angle + "deg)";
+        els.disc.style.msTransform = t;
+        els.disc.style.transform = t;
+      }
+      updateProgressUI();
+      if (state.view === "disc") { updateLyricsHighlight(); }
+    } catch (eTick) { /* um tique falho nao pode derrubar os botoes */ }
+  }, 50);
+
+  function currentProgress() {
+    if (state.mode === "demo") { return state.demoProgress; }
+    var p = state.progressMs;
+    if (state.isPlaying && state.progressAt) {
+      p += new Date().getTime() - state.progressAt;
+    }
+    if (state.durationMs && p > state.durationMs) { p = state.durationMs; }
+    return p;
+  }
+  function updateProgressUI() {
+    if (state.mode === "demo" && state.demoPlaying) {
+      state.demoProgress += 50;
+      if (state.demoProgress >= state.durationMs) { demoNext(); return; }
+    }
+    var p = currentProgress();
+    var pct = state.durationMs ? Math.min(100, (p / state.durationMs) * 100) : 0;
+    var pctText = pct.toFixed(1) + "%";
+    if (pctText !== state.lastPctText) {
+      state.lastPctText = pctText;
+      els.progressFill.style.width = pctText;
+      els.miniProgressFill.style.width = pctText;
+    }
+    var nowText = fmtTime(p), totalText = fmtTime(state.durationMs);
+    if (nowText !== state.lastNowText) {
+      state.lastNowText = nowText;
+      els.timeNow.innerHTML = nowText;
+    }
+    if (totalText !== state.lastTotalText) {
+      state.lastTotalText = totalText;
+      els.timeTotal.innerHTML = totalText;
+    }
+  }
+
+  /* ---------- mostrar música ---------- */
+  function artistNames(item) {
+    if (!item) { return ""; }
+    if (item.artists && item.artists.length) {
+      var names = [];
+      for (var i = 0; i < item.artists.length; i++) { names.push(item.artists[i].name); }
+      return names.join(", ");
+    }
+    if (item.show && item.show.name) { return item.show.name; }
+    return "";
+  }
+  function albumImage(item) {
+    var images = null;
+    if (item && item.album && item.album.images) { images = item.album.images; }
+    else if (item && item.images) { images = item.images; }
+    if (images && images.length) { return images[0].url; }
+    return "";
+  }
+  function showTrack(title, artist, meta, imgUrl, labelText) {
+    els.title.innerHTML = esc(title);
+    els.artist.innerHTML = esc(artist);
+    els.meta.innerHTML = esc(meta || "");
+    els.miniTitle.innerHTML = esc(title);
+    els.miniArtist.innerHTML = esc(artist);
+    if (imgUrl) {
+      if (els.miniCover.getAttribute("src") !== imgUrl) { els.miniCover.src = imgUrl; }
+      els.miniCover.className = "mini-cover";
+      els.miniThumb.className = "mini-thumb hidden";
+    } else {
+      els.miniCover.className = "mini-cover hidden";
+      els.miniCover.removeAttribute("src");
+      els.miniThumb.className = "mini-thumb";
+    }
+    if (imgUrl) {
+      if (els.albumImg.getAttribute("src") !== imgUrl) { els.albumImg.src = imgUrl; }
+      els.albumImg.className = "album-img";
+      els.albumLabel.className = "album-label hidden";
+      if (els.bgImg.getAttribute("src") !== imgUrl) { els.bgImg.src = imgUrl; }
+    } else {
+      els.albumImg.className = "album-img hidden";
+      els.albumImg.removeAttribute("src");
+      els.albumLabel.className = "album-label";
+      if (labelText === "PRÉVIA") {
+        els.albumLabelText.innerHTML = esc(labelText);
+      } else {
+        els.albumLabelText.innerHTML = "";
+        els.albumLabel.style.background = "";
+      }
+      els.bgImg.removeAttribute("src");
+    }
+  }
+  function showQueue(items, demo) {
+    items = items || [];
+    /* Sem corte: entram todas as musicas que o Spotify devolveu na fila,
+       e a pagina rola para baixo para ver o resto. Se a fila for maior
+       do que o Spotify manda de uma vez, as proximas aparecem conforme
+       as musicas vao tocando (a contagem abaixo diz quantas vieram). */
+    var sig = (demo ? "demo|" : "real|") + items.length;
+    for (var s = 0; s < items.length; s++) {
+      sig += "|" + (items[s].uri || items[s].name || "") + "#" +
+        (typeof items[s].demoIndex === "number" ? items[s].demoIndex : "");
+    }
+    state.queueItems = items;
+    if (sig === state.queueSig && els.queueList.innerHTML) { return; }
+    state.queueSig = sig;
+    if (!items.length) {
+      els.queueCount.innerHTML = "";
+      els.queueList.innerHTML = '<div class="queue-empty">' +
+        (demo ? "Na demonstração, a fila aparece aqui do mesmo jeito."
+              : "A fila está vazia ou o Spotify não mandou as próximas músicas agora.") + "</div>";
+      return;
+    }
+    els.queueCount.innerHTML = esc(demo
+      ? "Na prévia são " + items.length + " músicas na fila. Role para baixo para ver todas e toque numa para tocar."
+      : "Mostrando as " + items.length + " músicas que o Spotify mandou na fila. Role para baixo para ver todas; se tiver mais depois dessas, elas aparecem conforme a fila anda.");
+    var html = "";
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var img = albumImage(it);
+      /* A linha inteira e um botao grande: tocar nela toca essa musica. */
+      html += '<button type="button" class="queue-item" data-queue-index="' + i +
+        '" aria-label="Tocar agora: ' + esc(it.name || "Sem nome") + '">';
+      html += '<span class="queue-play">&#9654; Tocar</span>';
+      if (img) { html += '<img src="' + esc(img) + '" alt="">'; }
+      else { html += '<span class="queue-thumb" style="display:block"></span>'; }
+      html += '<span class="queue-name" style="display:block">' + esc(it.name || "Sem nome") + "</span>";
+      html += '<span class="queue-artist" style="display:block">' +
+        esc(artistNames(it) || it.artist || "") + "</span></button>";
+    }
+    els.queueList.innerHTML = html;
+    var btns = els.queueList.getElementsByTagName("button");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].onclick = function () {
+        playQueueItem(parseInt(this.getAttribute("data-queue-index"), 10));
+      };
+    }
+  }
+  function playQueueItem(index) {
+    var item = state.queueItems[index];
+    if (!item) { return; }
+    if (state.mode === "demo") {
+      state.demoIndex = typeof item.demoIndex === "number" ? item.demoIndex : 0;
+      state.demoProgress = 0;
+      state.demoPlaying = true;
+      showDemo();
+      setNote(els.queueNote, "Na prévia, tocando agora: " + (item.name || "música da fila") + ".", "ok");
+      return;
+    }
+    if (state.mode !== "real") {
+      setNote(els.queueNote, "Conecte seu Spotify primeiro para tocar uma música da fila.", "error");
+      return;
+    }
+    if (!item.uri || item.is_local) {
+      setNote(els.queueNote, "Essa música da fila não pode ser tocada por aqui. Tente a próxima da fila ou toque pelo app do Spotify.", "error");
+      return;
+    }
+    /* Toca a música clicada e mantém as seguintes da fila na ordem,
+       para a fila continuar de onde ela estava. */
+    var uris = [];
+    for (var i = index; i < state.queueItems.length; i++) {
+      var it = state.queueItems[i];
+      if (it && it.uri && !it.is_local) { uris.push(it.uri); }
+    }
+    setNote(els.queueNote, "Tocando agora: " + (item.name || "música da fila") + "…", "");
+    playBody({ uris: uris }, els.queueNote,
+      "Tocando agora: " + (item.name || "música da fila") + ".");
+  }
+
+  /* ---------- letra sincronizada (karaokê) ----------
+     A API pública do Spotify não entrega a letra, então ela vem da
+     LRCLIB (fonte pública de letras sincronizadas), buscando por
+     artista + música + duração. Sem letra lá, nada é inventado. */
+  function setLyricsEmpty(text, note) {
+    state.lyrics.mode = "none";
+    state.lyrics.lines = [];
+    state.lyrics.els = [];
+    state.lyrics.current = -1;
+    els.lyricsBox.innerHTML = '<div class="lyrics-empty">' + esc(text) + "</div>";
+    setNote(els.lyricsNote, note || "", "");
+  }
+  function parseLrc(text) {
+    var out = [];
+    var rows = String(text || "").split("\n");
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var stamps = [];
+      var rest = row;
+      var m;
+      while ((m = /^\[(\d+):(\d+)(?:[.:](\d+))?\]/.exec(rest)) !== null) {
+        var frac = m[3] || "0";
+        var ms = parseInt(m[1], 10) * 60000 + parseInt(m[2], 10) * 1000 +
+          Math.round(parseFloat("0." + frac) * 1000);
+        stamps.push(ms);
+        rest = rest.substring(m[0].length);
+      }
+      if (stamps.length) {
+        var line = trim(rest);
+        for (var j = 0; j < stamps.length; j++) {
+          out.push({ t: stamps[j], text: line });
+        }
+      }
+    }
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out;
+  }
+  function renderLyrics(lines, note) {
+    state.lyrics.mode = "synced";
+    state.lyrics.lines = lines;
+    state.lyrics.current = -1;
+    var html = "";
+    for (var i = 0; i < lines.length; i++) {
+      html += '<div class="lyric-line">' + esc(lines[i].text || "\u266a") + "</div>";
+    }
+    els.lyricsBox.innerHTML = html;
+    els.lyricsBox.scrollTop = 0;
+    state.lyrics.els = [];
+    var divs = els.lyricsBox.getElementsByTagName("div");
+    for (var j = 0; j < divs.length; j++) { state.lyrics.els.push(divs[j]); }
+    setNote(els.lyricsNote, note || "", "");
+    updateLyricsHighlight();
+  }
+  function renderPlainLyrics(text, note) {
+    state.lyrics.mode = "plain";
+    state.lyrics.lines = [];
+    state.lyrics.els = [];
+    state.lyrics.current = -1;
+    els.lyricsBox.innerHTML = '<div class="lyric-plain">' + esc(trim(text)) + "</div>";
+    els.lyricsBox.scrollTop = 0;
+    setNote(els.lyricsNote, note || "Letra sem tempo marcado: ela aparece inteira, sem destaque linha por linha.", "");
+  }
+  function scrollLyricsToCurrent(force) {
+    var idx = state.lyrics.current;
+    if (idx < 0 || !state.lyrics.els[idx]) { return; }
+    if (state.view !== "disc" && !force) { return; }
+    var line = state.lyrics.els[idx];
+    els.lyricsBox.scrollTop = line.offsetTop - Math.floor(els.lyricsBox.clientHeight / 2) +
+      Math.floor(line.offsetHeight / 2);
+  }
+  function updateLyricsHighlight() {
+    if (state.lyrics.mode !== "synced" || !state.lyrics.lines.length) { return; }
+    var p = currentProgress();
+    var idx = -1;
+    for (var i = 0; i < state.lyrics.lines.length; i++) {
+      if (state.lyrics.lines[i].t <= p) { idx = i; } else { break; }
+    }
+    if (idx === state.lyrics.current) { return; }
+    if (state.lyrics.current >= 0 && state.lyrics.els[state.lyrics.current]) {
+      state.lyrics.els[state.lyrics.current].className = "lyric-line";
+    }
+    state.lyrics.current = idx;
+    if (idx >= 0 && state.lyrics.els[idx]) {
+      state.lyrics.els[idx].className = "lyric-line current";
+      scrollLyricsToCurrent(false);
+    }
+  }
+  function useLyricsData(data, key) {
+    if (state.lyrics.key !== key) { return true; }
+    if (!data) { return false; }
+    if (data.instrumental) {
+      setLyricsEmpty("Música instrumental, sem letra.", "");
+      return true;
+    }
+    if (data.syncedLyrics) {
+      var lines = parseLrc(data.syncedLyrics);
+      if (lines.length) { renderLyrics(lines, ""); return true; }
+    }
+    if (data.plainLyrics && trim(data.plainLyrics)) {
+      renderPlainLyrics(data.plainLyrics, "");
+      return true;
+    }
+    return false;
+  }
+  function loadLyrics(item) {
+    if (!item || !item.name) { return; }
+    var artist = item.artists && item.artists.length ? item.artists[0].name : "";
+    if (!artist) {
+      state.lyrics.key = "";
+      setLyricsEmpty("Letra não encontrada para esta música", "");
+      return;
+    }
+    var durationSec = Math.round((item.duration_ms || 0) / 1000);
+    var album = item.album && item.album.name ? item.album.name : "";
+    var key = artist + "|" + item.name + "|" + durationSec;
+    if (state.lyrics.key === key) { return; }
+    state.lyrics.key = key;
+    setLyricsEmpty("Buscando a letra…", "");
+    var url = "https://lrclib.net/api/get?artist_name=" + encodeURIComponent(artist) +
+      "&track_name=" + encodeURIComponent(item.name) +
+      (album ? "&album_name=" + encodeURIComponent(album) : "") +
+      (durationSec ? "&duration=" + durationSec : "");
+    xhr("GET", url, null, null, function (status, data) {
+      if (state.lyrics.key !== key || state.mode !== "real") { return; }
+      if (status === 200 && useLyricsData(data, key)) { return; }
+      /* Não achou exata: procura por nome e pega a de duração mais perto. */
+      var searchUrl = "https://lrclib.net/api/search?track_name=" + encodeURIComponent(item.name) +
+        "&artist_name=" + encodeURIComponent(artist);
+      xhr("GET", searchUrl, null, null, function (status2, results) {
+        if (state.lyrics.key !== key || state.mode !== "real") { return; }
+        var best = null, bestDiff = 999999;
+        if (status2 === 200 && results && results.length) {
+          for (var i = 0; i < results.length; i++) {
+            var r = results[i];
+            if (!r || (!r.syncedLyrics && !r.plainLyrics && !r.instrumental)) { continue; }
+            var diff = durationSec && r.duration ? Math.abs(r.duration - durationSec) : 0;
+            if (r.syncedLyrics) { diff -= 2; }
+            if (diff < bestDiff) { bestDiff = diff; best = r; }
+          }
+        }
+        if (best && (!durationSec || bestDiff <= 15) && useLyricsData(best, key)) { return; }
+        if (status === 0 && status2 === 0) {
+          setLyricsEmpty("Letra não encontrada para esta música",
+            "A fonte de letras não respondeu agora (status 0). A música continua; a letra tenta de novo na próxima.");
+        } else {
+          setLyricsEmpty("Letra não encontrada para esta música", "");
+        }
+      });
+    });
+  }
+  var demoLyricLines = [
+    "(prévia) O disco começa a girar",
+    "(prévia) A agulha encosta devagar",
+    "(prévia) Cada linha acende no seu tempo",
+    "(prévia) Igualzinho ao karaokê",
+    "(prévia) Pausou, a letra para junto",
+    "(prévia) Voltou, ela continua daqui",
+    "(prévia) Isto é só um exemplo",
+    "(prévia) Para você ver como fica",
+    "(prévia) Na sua música de verdade",
+    "(prévia) A letra de verdade aparece aqui"
+  ];
+  function setDemoLyrics() {
+    state.lyrics.key = "demo";
+    var lines = [];
+    for (var i = 0; i < demoLyricLines.length; i++) {
+      lines.push({ t: i * 6000, text: demoLyricLines[i] });
+    }
+    renderLyrics(lines, "Letra de exemplo da prévia, só para ver o destaque andando.");
+  }
+
+  /* ---------- Spotify de verdade ---------- */
+  function schedulePoll(ms) {
+    if (state.pollTimer) { window.clearTimeout(state.pollTimer); }
+    state.pollTimer = window.setTimeout(pollPlayer, ms);
+  }
+  function scheduleQueue(ms) {
+    if (state.queueTimer) { window.clearTimeout(state.queueTimer); }
+    state.queueTimer = window.setTimeout(pollQueue, ms);
+  }
+  function stopPolling() {
+    if (state.pollTimer) { window.clearTimeout(state.pollTimer); state.pollTimer = null; }
+    if (state.confirmTimer) { window.clearTimeout(state.confirmTimer); state.confirmTimer = null; }
+    if (state.queueTimer) { window.clearTimeout(state.queueTimer); state.queueTimer = null; }
+    if (state.deviceTimer) { window.clearTimeout(state.deviceTimer); state.deviceTimer = null; }
+    if (state.recentTimer) { window.clearTimeout(state.recentTimer); state.recentTimer = null; }
+  }
+
+  function handleApiError(status, context, data) {
+    if (status === 401) {
+      refreshAccessToken(function (ok) {
+        if (ok) { schedulePoll(300); }
+        else {
+          setStatus("Conexão venceu", "");
+          showMessage("A conexão com o Spotify venceu ou os códigos estão errados. Prepare a conexão de novo no celular ou computador e cole os códigos novos aqui.", "error");
+          els.configPanel.className = "panel";
+        }
+      });
+      return true;
+    }
+    if (status === 403) {
+      var err = spotifyError(data);
+      if (missingScopes().length) {
+        updateScopeBanner();
+        showMessage("Esse comando foi recusado porque sua conexão antiga não liberou o controle. Toque em Preparar conexão de novo aqui embaixo e cole os códigos novos.", "error");
+      } else if (err.reason === "VOLUME_CONTROL_DISALLOW" || err.reason === "DEVICE_NOT_CONTROLLABLE") {
+        showMessage("O aparelho que está tocando não aceita esse comando por aqui (a Alexa faz isso com alguns). Tente pela voz ou pelo app do Spotify.", "error");
+      } else {
+        showMessage("O Spotify recusou esse comando" + (err.message ? " (" + err.message + ")" : "") +
+          ". Os controles precisam de Premium e, na Alexa, alguns comandos podem ser recusados. Tente pelo app ou pela voz.", "error");
+      }
+      return true;
+    }
+    if (status === 404) {
+      showMessage("Nenhum aparelho ativo no Spotify agora. Abra o Spotify no celular, no computador ou peça uma música para a Alexa, e dê o play uma vez.", "error");
+      return true;
+    }
+    if (status === 429) {
+      showMessage("O Spotify pediu para esperar um pouquinho. O disco tenta de novo sozinho.", "");
+      return true;
+    }
+    if (status === 0) {
+      showMessage("A conversa com o Spotify foi barrada ou não respondeu (status 0). Em Configurar, toque em Testar a conversa com o Spotify: o diagnóstico mostra a etapa que parou, sem culpar sua internet sem prova.", "error");
+      return true;
+    }
+    if (status >= 400) {
+      showMessage("Algo deu errado ao falar com o Spotify (" + context + "). Tente de novo em alguns segundos.", "error");
+      return true;
+    }
+    return false;
+  }
+
+  function pollPlayer() {
+    if (state.mode !== "real") { return; }
+    if (!state.accessToken || new Date().getTime() > state.tokenExpiresAt) {
+      refreshAccessToken(function (ok, status) {
+        if (ok) { pollPlayer(); }
+        else { handleApiError(status === 400 ? 401 : status, "renovar conexão"); schedulePoll(15000); }
+      });
+      return;
+    }
+    api("GET", "/me/player?additional_types=track,episode", function (status, data) {
+      if (state.mode !== "real") { return; }
+      if (status === 204 || (status === 200 && (!data || !data.item))) {
+        state.isPlaying = false;
+        state.stalledPaused = false;
+        state.lastPollProgress = -1; state.lastPollTrack = "";
+        setPlayIcon(false);
+        setStatus("Conectado · nada tocando", "on");
+        showTrack("Nada tocando agora", "Dê o play no celular, no computador ou na Alexa", "", "", "");
+        els.device.innerHTML = "";
+        state.durationMs = 0; state.progressMs = 0; state.trackId = "";
+        if (state.lyrics.key) {
+          state.lyrics.key = "";
+          setLyricsEmpty("Quando uma música tocar, a letra aparece aqui.", "");
+        }
+        updateProgressUI();
+        showQueue([], false);
+        state.activeDevice = (data && data.device) ? data.device : null;
+        updateVolumeUI();
+        schedulePoll(4000);
+        return;
+      }
+      if (status !== 200) {
+        handleApiError(status, "ver o que está tocando");
+        schedulePoll(status === 429 ? 20000 : 8000);
+        return;
+      }
+      var item = data.item;
+      var changed = item.id !== state.trackId;
+      var nowMs = new Date().getTime();
+      var prog = data.progress_ms || 0;
+      if (!data.is_playing) {
+        state.stalledPaused = false;
+      } else if (!changed && state.lastPollTrack === (item.id || "") &&
+          state.lastPollAt && nowMs - state.lastPollAt >= 1600 &&
+          prog - state.lastPollProgress < 400 &&
+          prog - state.lastPollProgress > -1500 &&
+          !(item.duration_ms && prog > item.duration_ms - 3000)) {
+        /* O Spotify ainda diz "tocando", mas o progresso nao andou entre
+           duas consultas: na pratica esta pausado (acontece com a Alexa).
+           Trata como pausa ate o progresso voltar a andar. */
+        state.stalledPaused = true;
+      } else if (prog - state.lastPollProgress >= 800 || changed) {
+        state.stalledPaused = false;
+      }
+      state.lastPollProgress = prog;
+      state.lastPollAt = nowMs;
+      state.lastPollTrack = item.id || "";
+      state.trackId = item.id || "";
+      state.isPlaying = !!data.is_playing && !state.stalledPaused;
+      state.durationMs = item.duration_ms || 0;
+      state.progressMs = data.progress_ms || 0;
+      state.progressAt = new Date().getTime();
+      state.shuffle = !!data.shuffle_state;
+      state.repeat = data.repeat_state || "off";
+      setPlayIcon(state.isPlaying);
+      setStatus(state.isPlaying ? "Tocando agora" : "Pausado", "on");
+      showMessage("", "");
+      var albumName = item.album && item.album.name ? item.album.name : "";
+      showTrack(item.name || "Sem nome", artistNames(item), albumName, albumImage(item), "");
+      state.activeDevice = data.device || null;
+      if (data.device && data.device.name) {
+        els.device.innerHTML = esc("Tocando em: " + data.device.name);
+      } else {
+        els.device.innerHTML = "";
+      }
+      updateVolumeUI();
+      els.btnShuffle.className = "btn-ghost btn-small" + (state.shuffle ? " toggle-on" : "");
+      els.btnRepeat.className = "btn-ghost btn-small" + (state.repeat !== "off" ? " toggle-on" : "");
+      els.btnRepeat.innerHTML = state.repeat === "track" ? "Repetir 1" : "Repetir";
+      updateProgressUI();
+      if (changed) { scheduleQueue(300); scheduleRecent(6000); }
+      loadLyrics(item);
+      /* Atualiza rapidinho sem pesar: 2,5s tocando, 4s pausado. O
+         progresso e a letra andam sozinhos entre uma consulta e outra. */
+      schedulePoll(state.stalledPaused ? 1200 : (state.isPlaying ? 2000 : 3500));
+    });
+  }
+
+  /* Volume: nem todo aparelho aceita mudar pela conexao do Spotify.
+     A Alexa e algumas caixas dizem supports_volume: false (ou nao mandam
+     volume_percent) e recusam o comando com 403. Nesse caso a barrinha
+     desliga e o aviso explica que e o aparelho, nao falta de liberacao.
+     Quando aceita, manda o volume junto com o aparelho ativo. */
+  function setVolumeNote(text, kind) {
+    els.volumeNote.className = "volume-note" + (kind ? " " + kind : "");
+    els.volumeNote.innerHTML = esc(text || "");
+  }
+  function deviceAcceptsVolume(d) {
+    if (!d) { return false; }
+    if (d.supports_volume === false) { return false; }
+    if (d.volume_percent === null || typeof d.volume_percent === "undefined") { return false; }
+    if (state.volumeBlockedFor && d.id && state.volumeBlockedFor === d.id) { return false; }
+    return true;
+  }
+  function updateVolumeUI() {
+    if (state.mode !== "real") { return; }
+    var d = state.activeDevice;
+    if (!d || !d.name) {
+      els.volume.disabled = true;
+      setVolumeNote("Volume: dê o play num aparelho primeiro para poder mudar aqui.", "");
+      return;
+    }
+    if (!deviceAcceptsVolume(d)) {
+      els.volume.disabled = true;
+      if (typeof d.volume_percent === "number") {
+        els.volume.value = d.volume_percent;
+        els.volumeValue.innerHTML = d.volume_percent + "%";
+      }
+      setVolumeNote("O volume de " + d.name + " não muda por aqui: esse aparelho não aceita " +
+        "controle de volume pela conexão do Spotify. Peça pela voz ou mude no app do Spotify. " +
+        "Tocando no celular ou no computador, a barrinha funciona.", "error");
+      return;
+    }
+    els.volume.disabled = false;
+    var justTouched = new Date().getTime() - state.volumeTouchedAt < 3000;
+    if (typeof d.volume_percent === "number" && !justTouched &&
+        document.activeElement !== els.volume) {
+      els.volume.value = d.volume_percent;
+      els.volumeValue.innerHTML = d.volume_percent + "%";
+    }
+    setVolumeNote("Volume de " + d.name + ". Arraste a barrinha para mudar.", "");
+  }
+  function setVolume(retried) {
+    if (state.mode !== "real") {
+      setVolumeNote("Conecte seu Spotify primeiro para mudar o volume.", "error");
+      return;
+    }
+    var d = state.activeDevice;
+    var value = parseInt(els.volume.value, 10);
+    if (isNaN(value)) { value = 50; }
+    if (value < 0) { value = 0; }
+    if (value > 100) { value = 100; }
+    state.volumeTouchedAt = new Date().getTime();
+    els.volumeValue.innerHTML = value + "%";
+    if (!d || !d.name) {
+      setVolumeNote("Nenhum aparelho tocando agora. Dê o play no celular, no computador ou na Alexa e tente de novo.", "error");
+      schedulePoll(600);
+      return;
+    }
+    if (!deviceAcceptsVolume(d)) { updateVolumeUI(); return; }
+    var path = "/me/player/volume?volume_percent=" + value +
+      (d.id ? "&device_id=" + encodeURIComponent(d.id) : "");
+    api("PUT", path, function (status, data) {
+      if (status === 200 || status === 202 || status === 204) {
+        setVolumeNote("Volume de " + d.name + ": " + value + "%.", "ok");
+        schedulePoll(700);
+        return;
+      }
+      if (status === 401 && !retried) {
+        refreshAccessToken(function (ok) {
+          if (ok) { setVolume(true); }
+          else { setVolumeNote("A conexão venceu. Prepare a conexão de novo e cole os códigos novos.", "error"); }
+        });
+        return;
+      }
+      var err = spotifyError(data);
+      if (status === 403 && missingScopes().length) {
+        updateScopeBanner();
+        setVolumeNote("Sua conexão antiga não liberou o controle de volume. Toque em Preparar conexão de novo e cole os códigos novos.", "error");
+      } else if (status === 403) {
+        /* O aparelho recusou: marca ele para a barrinha desligar e o
+           aviso ficar claro, sem parecer que faltou liberacao. */
+        if (d.id) { state.volumeBlockedFor = d.id; }
+        updateVolumeUI();
+      } else if (status === 404) {
+        setVolumeNote("Não achei aparelho ativo para mudar o volume. Dê o play num aparelho e tente de novo.", "error");
+        schedulePoll(600);
+      } else if (status === 429) {
+        setVolumeNote("O Spotify pediu para esperar um pouquinho. Tente de novo em alguns segundos.", "error");
+      } else if (status === 0) {
+        setVolumeNote("A conversa com o Spotify foi barrada ou não respondeu (status 0) ao mudar o volume.", "error");
+      } else {
+        setVolumeNote("Não consegui mudar o volume" + (err.message ? " (" + err.message + ")" : "") +
+          ". Tente de novo em alguns segundos.", "error");
+      }
+      schedulePoll(1200);
+    });
+  }
+
+  function pollQueue() {
+    if (state.mode !== "real" || !state.accessToken) { return; }
+    api("GET", "/me/player/queue", function (status, data) {
+      if (state.mode !== "real") { return; }
+      if (status === 200 && data && data.queue) { showQueue(data.queue, false); }
+      else if (status === 204) { showQueue([], false); }
+      scheduleQueue(10000);
+    });
+  }
+
+  function confirmSoon() {
+    /* Depois de play/pausa: reconsulta logo e de novo apos um instante,
+       para nao ficar preso no estado antigo se a primeira consulta
+       voltar antes de o aparelho confirmar. */
+    schedulePoll(400);
+    if (state.confirmTimer) { window.clearTimeout(state.confirmTimer); }
+    state.confirmTimer = window.setTimeout(function () {
+      if (state.mode === "real") { pollPlayer(); }
+    }, 1500);
+  }
+  function playerCommand(method, path, afterMs) {
+    if (state.mode === "demo") { return; }
+    if (state.mode !== "real") { needConnection("controlar a música"); return; }
+    api(method, path, function (status, data) {
+      if (status === 200 || status === 202 || status === 204) {
+        showMessage("", "");
+        if (afterMs) { schedulePoll(afterMs); confirmSoon(); }
+        else { confirmSoon(); }
+        scheduleQueue(900);
+      } else {
+        handleApiError(status, "controlar a música", data);
+        confirmSoon();
+      }
+    });
+  }
+
+  /* ---------- tocar, fila e aparelhos ---------- */
+  function afterPlayCommand(noteEl, successText) {
+    return function (status) {
+      if (status === 200 || status === 202 || status === 204) {
+        setNote(noteEl, successText, "ok");
+        showMessage("", "");
+        schedulePoll(500);
+        scheduleQueue(900);
+      } else if (status === 401) {
+        refreshAccessToken(function (ok) {
+          setNote(noteEl, ok ? "A conexão renovou. Toque de novo para tocar." :
+            "A conexão venceu. Prepare a conexão de novo e cole os códigos novos.", "error");
+        });
+      } else {
+        setNote(noteEl, apiErrorText(status, "tocar"), "error");
+        schedulePoll(1500);
+      }
+    };
+  }
+  function playBody(body, noteEl, successText) {
+    api("PUT", "/me/player/play", afterPlayCommand(noteEl, successText), body);
+  }
+  function queueUri(uri, noteEl) {
+    api("POST", "/me/player/queue?uri=" + encodeURIComponent(uri),
+      afterPlayCommand(noteEl, "Entrou na fila."), null);
+  }
+
+  function deviceKind(type) {
+    var t = String(type || "").toLowerCase();
+    if (t === "smartphone") { return "Celular"; }
+    if (t === "computer") { return "Computador"; }
+    if (t === "speaker") { return "Caixa de som / Alexa"; }
+    if (t === "tv") { return "TV"; }
+    if (t === "tablet") { return "Tablet"; }
+    return type || "Aparelho";
+  }
+  function renderDevices() {
+    if (!state.devices.length) {
+      els.devicesList.innerHTML = '<div class="queue-empty">Nenhum aparelho apareceu agora. Abra o Spotify no celular, no computador ou peça uma música para a Alexa, e toque em Atualizar aparelhos.</div>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < state.devices.length; i++) {
+      var d = state.devices[i];
+      html += '<button type="button" class="device-btn' + (d.is_active ? " active" : "") +
+        '" data-device="' + i + '">';
+      if (d.is_active) { html += '<span class="device-badge">Tocando aqui</span>'; }
+      html += '<span class="device-name">' + esc(d.name || "Aparelho") + "</span>";
+      html += '<span class="device-kind">' + esc(deviceKind(d.type)) +
+        (typeof d.volume_percent === "number" ? " · volume " + d.volume_percent + "%" : "") +
+        (d.supports_volume === false ? " · volume só pela voz ou pelo app" : "") +
+        (d.is_restricted ? " · não aceita controle por aqui" : "") + "</span></button>";
+    }
+    els.devicesList.innerHTML = html;
+    var btns = els.devicesList.getElementsByTagName("button");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].onclick = function () {
+        transferToDevice(parseInt(this.getAttribute("data-device"), 10));
+      };
+    }
+  }
+  function loadDevices() {
+    if (state.mode !== "real" || !state.accessToken) { return; }
+    api("GET", "/me/player/devices", function (status, data) {
+      if (state.mode !== "real") { return; }
+      if (status === 200 && data && data.devices) {
+        state.devices = data.devices;
+        for (var i = 0; i < data.devices.length; i++) {
+          if (data.devices[i].is_active) {
+            state.activeDevice = data.devices[i];
+            updateVolumeUI();
+          }
+        }
+        renderDevices();
+      } else if (status === 401) {
+        refreshAccessToken(function (ok) { if (ok) { loadDevices(); } });
+      } else {
+        setNote(els.devicesNote, apiErrorText(status, "ver os aparelhos"), "error");
+      }
+    });
+  }
+  function scheduleDevices(ms) {
+    if (state.deviceTimer) { window.clearTimeout(state.deviceTimer); }
+    state.deviceTimer = window.setTimeout(function () {
+      loadDevices();
+      scheduleDevices(15000);
+    }, ms);
+  }
+  function transferToDevice(index) {
+    var d = state.devices[index];
+    if (!d) { return; }
+    if (state.mode === "demo") {
+      state.demoDevice = index;
+      for (var i = 0; i < state.devices.length; i++) {
+        state.devices[i].is_active = i === index;
+      }
+      renderDevices();
+      els.device.innerHTML = esc("Tocando em: " + d.name + " (prévia)");
+      setNote(els.devicesNote, "Na prévia, a música passaria para " + d.name + ".", "ok");
+      return;
+    }
+    if (state.mode !== "real") {
+      setNote(els.devicesNote, "Conecte seu Spotify primeiro para trocar de aparelho.", "error");
+      return;
+    }
+    if (d.is_restricted) {
+      setNote(els.devicesNote, d.name + " não aceita ser controlado por aqui. Troque pelo app do Spotify ou pela voz.", "error");
+      return;
+    }
+    if (!d.id) {
+      setNote(els.devicesNote, "Esse aparelho não mandou identificação. Abra o Spotify nele e toque em Atualizar aparelhos.", "error");
+      return;
+    }
+    setNote(els.devicesNote, "Passando para " + d.name + "…", "");
+    api("PUT", "/me/player", function (status) {
+      if (status === 200 || status === 202 || status === 204) {
+        setNote(els.devicesNote, state.isPlaying ?
+          "Agora tocando em " + d.name + "." :
+          "Aparelho trocado para " + d.name + ". Toque no play para começar.", "ok");
+        schedulePoll(800);
+        window.setTimeout(loadDevices, 800);
+      } else {
+        setNote(els.devicesNote, apiErrorText(status, "passar a música para " + d.name), "error");
+        window.setTimeout(loadDevices, 800);
+      }
+    }, { device_ids: [d.id], play: !!state.isPlaying });
+  }
+
+  /* ---------- playlists ---------- */
+  function trackRowHtml(track, index, dataName) {
+    var img = smallImage(track);
+    var html = '<div class="list-item"><div class="list-actions">' +
+      '<button type="button" class="btn btn-small" data-play-' + dataName + '="' + index + '">Tocar</button>' +
+      '<button type="button" class="btn-ghost btn-small" data-queue-' + dataName + '="' + index + '">+ Fila</button></div>';
+    if (img) { html += '<img src="' + esc(img) + '" alt="">'; }
+    else { html += '<div class="list-thumb"></div>'; }
+    html += '<div class="list-name">' + esc(track.name || "Sem nome") + "</div>";
+    html += '<div class="list-sub">' + esc(artistNames(track)) +
+      (track.album && track.album.name ? " · " + esc(track.album.name) : "") + "</div></div>";
+    return html;
+  }
+  function bindTrackButtons(container, dataName, tracks, noteEl, contextUri) {
+    var btns = container.getElementsByTagName("button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].onclick = function () {
+        var playIdx = this.getAttribute("data-play-" + dataName);
+        var queueIdx = this.getAttribute("data-queue-" + dataName);
+        var idx = parseInt(playIdx !== null ? playIdx : queueIdx, 10);
+        var track = tracks[idx];
+        if (!track) { return; }
+        if (state.mode === "demo") {
+          if (playIdx !== null) {
+            state.demoIndex = track.demoIndex || 0;
+            state.demoProgress = 0;
+            state.demoPlaying = true;
+            showDemo();
+            setNote(noteEl, "Na prévia, tocaria agora: " + track.name + ".", "ok");
+            showDisc();
+          } else {
+            setNote(noteEl, "Na prévia, " + track.name + " entraria na fila.", "ok");
+          }
+          return;
+        }
+        if (state.mode !== "real") {
+          setNote(noteEl, "Conecte seu Spotify primeiro.", "error");
+          return;
+        }
+        if (!track.uri) {
+          setNote(noteEl, "Essa música não pode ser tocada por aqui.", "error");
+          return;
+        }
+        if (playIdx !== null) {
+          if (contextUri) {
+            playBody({ context_uri: contextUri, offset: { uri: track.uri } },
+              noteEl, "Tocando agora: " + track.name + ".");
+          } else {
+            playBody({ uris: [track.uri] }, noteEl, "Tocando agora: " + track.name + ".");
+          }
+          showDisc();
+        } else {
+          queueUri(track.uri, noteEl);
+        }
+      };
+    }
+  }
+  function playlistTotalCount(p) {
+    /* Desde fev/2026 o total vem em items.total (antes era tracks.total). */
+    if (p && p.items && typeof p.items.total === "number") { return p.items.total; }
+    if (p && p.tracks && typeof p.tracks.total === "number") { return p.tracks.total; }
+    return null;
+  }
+  function coverImage(item) {
+    var images = null;
+    if (item && item.album && item.album.images) { images = item.album.images; }
+    else if (item && item.images) { images = item.images; }
+    if (images && images.length) {
+      return images.length > 1 ? images[1].url : images[0].url;
+    }
+    return "";
+  }
+  function coverLetter(name) {
+    var n = trim(name || "");
+    return n ? n.charAt(0).toUpperCase() : "\u266a";
+  }
+  function renderPlaylists() {
+    if (!state.playlists.length) {
+      els.playlistsList.innerHTML = '<div class="queue-empty">Nenhuma playlist apareceu. Se você já tem playlists, prepare a conexão de novo para autorizar a leitura delas e cole os códigos novos.</div>';
+      return;
+    }
+    /* Igual ao Spotify: capa grande e so parte do nome embaixo,
+       cortado com reticencias. A capa inteira e o botao de abrir. */
+    var html = "";
+    for (var i = 0; i < state.playlists.length; i++) {
+      var p = state.playlists[i];
+      var img = coverImage(p);
+      var total = playlistTotalCount(p);
+      html += '<button type="button" class="playlist-tile" data-playlist="' + i +
+        '" aria-label="Abrir playlist: ' + esc(p.name || "Playlist") + '">';
+      if (img) {
+        html += '<span class="playlist-cover"><img src="' + esc(img) + '" alt=""></span>';
+      } else {
+        html += '<span class="playlist-cover playlist-cover-empty"' +
+          (p.coverBg ? ' style="background:' + p.coverBg + '"' : "") +
+          '><span class="playlist-cover-letter">' + esc(coverLetter(p.name)) + "</span></span>";
+      }
+      html += '<span class="playlist-tile-name">' + esc(p.name || "Playlist") + "</span>";
+      html += '<span class="playlist-tile-sub">' +
+        (total !== null ? total + (total === 1 ? " música" : " músicas")
+          : (p.owner && p.owner.display_name ? "de " + esc(p.owner.display_name) : "Playlist")) +
+        "</span></button>";
+    }
+    els.playlistsList.innerHTML = html;
+    var btns = els.playlistsList.getElementsByTagName("button");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].onclick = function () {
+        openPlaylist(parseInt(this.getAttribute("data-playlist"), 10));
+      };
+    }
+  }
+  function loadPlaylists(offset, retried) {
+    if (state.mode !== "real" || !state.accessToken) { return; }
+    offset = offset || 0;
+    if (offset === 0) {
+      state.playlists = [];
+      setNote(els.playlistsNote, "Buscando suas playlists…", "");
+    }
+    api("GET", "/me/playlists?limit=50&offset=" + offset, function (status, data) {
+      if (state.mode !== "real") { return; }
+      if (status === 200 && data && data.items) {
+        for (var i = 0; i < data.items.length; i++) {
+          if (data.items[i]) { state.playlists.push(data.items[i]); }
+        }
+        renderPlaylists();
+        if (data.next && data.items.length && state.playlists.length < 200) {
+          loadPlaylists(offset + data.items.length, false);
+        } else {
+          setNote(els.playlistsNote, "", "");
+        }
+      } else if (status === 401 && !retried) {
+        refreshAccessToken(function (ok) {
+          if (ok) { loadPlaylists(offset, true); }
+          else { setNote(els.playlistsNote, apiErrorText(status, "ver suas playlists"), "error"); }
+        });
+      } else if (offset > 0 && state.playlists.length) {
+        setNote(els.playlistsNote, "Mostrando " + state.playlists.length +
+          " playlists; não consegui buscar o resto agora. Toque em Atualizar playlists para tentar de novo.", "error");
+      } else {
+        els.playlistsList.innerHTML = '<div class="queue-empty">Não consegui buscar suas playlists agora.</div>';
+        setNote(els.playlistsNote, apiErrorText(status, "ver suas playlists"), "error");
+      }
+    });
+  }
+  function renderPlaylistDetailCover(p) {
+    var img = coverImage(p);
+    if (img) {
+      els.playlistDetailCover.innerHTML = '<img src="' + esc(img) + '" alt="">';
+      els.playlistDetailCover.style.background = "";
+    } else {
+      els.playlistDetailCover.innerHTML = '<span class="playlist-detail-letter">' +
+        esc(coverLetter(p.name)) + "</span>";
+      els.playlistDetailCover.style.background = p.coverBg || "";
+    }
+  }
+  function updatePlaylistMeta() {
+    var shown = state.playlistTracks.length;
+    var total = state.playlistTotal;
+    if (total !== null) {
+      els.playlistCount.innerHTML = esc("Mostrando " + shown + " de " + total +
+        (total === 1 ? " música" : " músicas") +
+        (state.playlistHasMore ? ". Role para baixo e toque em Ver mais músicas para continuar." : "."));
+    } else if (shown) {
+      els.playlistCount.innerHTML = esc("Mostrando " + shown +
+        " músicas. Role para baixo para ver todas.");
+    } else {
+      els.playlistCount.innerHTML = "";
+    }
+    var btn = $("btnMorePlaylistTracks");
+    btn.className = "btn" + ((state.playlistHasMore || state.playlistLoading) ? "" : " hidden");
+    btn.disabled = !!state.playlistLoading;
+    btn.innerHTML = state.playlistLoading ? "Carregando músicas…" :
+      (shown ? "Ver mais músicas" : "Tentar de novo");
+  }
+  function renderPlaylistTracks() {
+    if (!state.playlistTracks.length) {
+      if (!state.playlistLoading) {
+        els.playlistTracks.innerHTML = '<div class="queue-empty">Essa playlist não tem músicas que dá para tocar por aqui.</div>';
+      }
+      updatePlaylistMeta();
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < state.playlistTracks.length; i++) {
+      html += trackRowHtml(state.playlistTracks[i], i, "pl");
+    }
+    els.playlistTracks.innerHTML = html;
+    bindTrackButtons(els.playlistTracks, "pl", state.playlistTracks,
+      els.playlistTracksNote,
+      state.currentPlaylist ? state.currentPlaylist.uri : null);
+    updatePlaylistMeta();
+  }
+  /* Abrir a playlist: desde fev/2026 o endereco antigo
+     /playlists/{id}/tracks e recusado (403) nos apps pessoais; o novo e
+     /playlists/{id}/items, a musica vem no campo item (o track virou so
+     um sim/nao) e o total vem em items.total. Pede de 10 em 10 com
+     offset, juntando 5 paginas por vez (50 musicas), e o botao
+     Ver mais musicas busca as proximas paginas. */
+  function loadPlaylistBatch(seq, pagesLeft, retried) {
+    if (seq !== state.playlistSeq || state.mode !== "real") { return; }
+    var p = state.currentPlaylist;
+    if (!p || !p.id) { return; }
+    state.playlistLoading = true;
+    updatePlaylistMeta();
+    api("GET", "/playlists/" + encodeURIComponent(p.id) +
+        "/items?limit=10&offset=" + state.playlistOffset + "&market=from_token",
+      function (status, data) {
+        if (seq !== state.playlistSeq || state.mode !== "real") { return; }
+        if (status === 200 && data && data.items) {
+          var raw = data.items;
+          for (var i = 0; i < raw.length; i++) {
+            var row = raw[i];
+            var t = null;
+            if (row && row.item && typeof row.item === "object") { t = row.item; }
+            else if (row && row.track && typeof row.track === "object") { t = row.track; }
+            if (t && t.uri && !t.is_local) { state.playlistTracks.push(t); }
+          }
+          state.playlistOffset += raw.length;
+          if (typeof data.total === "number") { state.playlistTotal = data.total; }
+          state.playlistHasMore = raw.length === 10 && !!data.next &&
+            (state.playlistTotal === null || state.playlistOffset < state.playlistTotal);
+          renderPlaylistTracks();
+          if (state.playlistHasMore && pagesLeft > 1) {
+            loadPlaylistBatch(seq, pagesLeft - 1, false);
+          } else {
+            state.playlistLoading = false;
+            updatePlaylistMeta();
+          }
+          return;
+        }
+        if (status === 401 && !retried) {
+          refreshAccessToken(function (ok) {
+            if (seq !== state.playlistSeq) { return; }
+            if (ok) { loadPlaylistBatch(seq, pagesLeft, true); }
+            else {
+              state.playlistLoading = false;
+              state.playlistHasMore = state.playlistTotal === null ||
+                state.playlistOffset < state.playlistTotal;
+              if (!state.playlistTracks.length) { els.playlistTracks.innerHTML = ""; }
+              setNote(els.playlistTracksNote,
+                "A conexão venceu. Prepare a conexão de novo no celular ou computador e cole os códigos novos.", "error");
+              updatePlaylistMeta();
+            }
+          });
+          return;
+        }
+        state.playlistLoading = false;
+        state.playlistHasMore = state.playlistTotal === null ||
+          state.playlistOffset < state.playlistTotal;
+        if (!state.playlistTracks.length) { els.playlistTracks.innerHTML = ""; }
+        if (status === 403) {
+          setNote(els.playlistTracksNote,
+            "O Spotify recusou mostrar as músicas desta playlist. Se ela é sua, prepare a conexão de novo para autorizar a leitura das playlists e cole os códigos novos. Se ela é de outra pessoa ou do próprio Spotify, ele só deixa ver a capa e o nome por aqui; nesse caso tente o botão Tocar playlist.", "error");
+        } else {
+          setNote(els.playlistTracksNote, apiErrorText(status, "abrir essa playlist"), "error");
+        }
+        updatePlaylistMeta();
+      });
+  }
+  function openPlaylist(index) {
+    var p = state.playlists[index];
+    if (!p) { return; }
+    var seq = ++state.playlistSeq;
+    state.currentPlaylist = p;
+    state.playlistTracks = [];
+    state.playlistOffset = 0;
+    state.playlistTotal = playlistTotalCount(p);
+    state.playlistHasMore = false;
+    state.playlistLoading = false;
+    els.playlistDetailName.innerHTML = esc(p.name || "Playlist");
+    renderPlaylistDetailCover(p);
+    els.playlistDetail.className = "playlist-detail";
+    setNote(els.playlistTracksNote, "", "");
+    if (els.playlistDetail.scrollIntoView) { els.playlistDetail.scrollIntoView(); }
+    if (state.mode === "demo") {
+      state.playlistTracks = p.demoTracks || [];
+      state.playlistOffset = state.playlistTracks.length;
+      state.playlistTotal = state.playlistTracks.length;
+      renderPlaylistTracks();
+      setNote(els.playlistTracksNote, "Playlist de exemplo da prévia. Role para baixo para ver as músicas dela.", "");
+      return;
+    }
+    if (state.mode !== "real") {
+      els.playlistTracks.innerHTML = "";
+      updatePlaylistMeta();
+      setNote(els.playlistTracksNote, "Conecte seu Spotify primeiro.", "error");
+      return;
+    }
+    if (!p.id) {
+      els.playlistTracks.innerHTML = "";
+      updatePlaylistMeta();
+      setNote(els.playlistTracksNote, "Essa playlist não mandou identificação, então não dá para abrir por aqui. Toque em Atualizar playlists e tente de novo.", "error");
+      return;
+    }
+    els.playlistTracks.innerHTML = '<div class="queue-empty">Buscando as músicas…</div>';
+    updatePlaylistMeta();
+    loadPlaylistBatch(seq, 5, false);
+  }
+
+  /* ---------- últimas músicas tocadas ---------- */
+  function renderRecent() {
+    if (!state.recent.length) {
+      els.recentList.innerHTML = '<div class="queue-empty">' +
+        (state.mode === "real"
+          ? "Nenhuma música recente apareceu agora. Toque uma música e atualize aqui."
+          : "Conecte seu Spotify para ver as últimas músicas que tocaram.") + "</div>";
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < state.recent.length; i++) {
+      html += trackRowHtml(state.recent[i], i, "rc");
+    }
+    els.recentList.innerHTML = html;
+    bindTrackButtons(els.recentList, "rc", state.recent, els.recentNote, null);
+  }
+  function loadRecent() {
+    if (state.mode !== "real" || !state.accessToken) { return; }
+    api("GET", "/me/player/recently-played?limit=20", function (status, data) {
+      if (state.mode !== "real") { return; }
+      if (status === 200 && data && data.items) {
+        state.recent = [];
+        var seen = {};
+        for (var i = 0; i < data.items.length; i++) {
+          var t = data.items[i] && data.items[i].track;
+          if (t && t.uri && !t.is_local && !seen[t.id || t.uri]) {
+            seen[t.id || t.uri] = true;
+            state.recent.push(t);
+          }
+        }
+        setNote(els.recentNote, "", "");
+        renderRecent();
+      } else if (status === 401) {
+        refreshAccessToken(function (ok) { if (ok) { loadRecent(); } });
+      } else if (status === 403) {
+        setNote(els.recentNote, "Para ver as últimas tocadas, prepare a conexão de novo para autorizar a leitura delas e cole os códigos novos.", "error");
+      } else {
+        setNote(els.recentNote, apiErrorText(status, "ver as últimas tocadas"), "error");
+      }
+    });
+  }
+  function scheduleRecent(ms) {
+    if (state.recentTimer) { window.clearTimeout(state.recentTimer); }
+    state.recentTimer = window.setTimeout(function () {
+      loadRecent();
+      scheduleRecent(60000);
+    }, ms);
+  }
+
+  /* ---------- pesquisa ---------- */
+  function renderSearchResults() {
+    if (!state.searchResults.length) {
+      els.searchResults.innerHTML = '<div class="queue-empty">Nada encontrado com esse nome. Confira a escrita e tente de novo.</div>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < state.searchResults.length; i++) {
+      html += trackRowHtml(state.searchResults[i], i, "sr");
+    }
+    els.searchResults.innerHTML = html;
+    bindTrackButtons(els.searchResults, "sr", state.searchResults, els.searchNote, null);
+  }
+  var searchSeq = 0;
+  function doSearch() {
+    var q = trim(els.searchInput.value);
+    if (state.mode === "demo") {
+      state.searchResults = [];
+      var needle = q.toLowerCase();
+      for (var i = 0; i < demoTracks.length; i++) {
+        var t = demoTracks[i];
+        if (!needle || (t.name + " " + t.artist).toLowerCase().indexOf(needle) !== -1) {
+          state.searchResults.push({
+            name: t.name, artists: [{ name: t.artist }],
+            album: { name: t.album, images: [] }, demoIndex: i
+          });
+        }
+      }
+      if (!state.searchResults.length) {
+        /* Na prévia só existem as músicas de exemplo: mostrar elas em vez
+           de "nada encontrado", para não parecer que a pesquisa quebrou. */
+        for (var j = 0; j < demoTracks.length; j++) {
+          state.searchResults.push(demoTrackItem(j));
+        }
+        renderSearchResults();
+        setNote(els.searchNote, "Na demonstração só existem músicas de exemplo, então a pesquisa de verdade não roda aqui. Conecte seu Spotify para pesquisar qualquer música.", "");
+        return;
+      }
+      renderSearchResults();
+      setNote(els.searchNote, "Resultados de exemplo da prévia. Conecte para pesquisar de verdade.", "");
+      return;
+    }
+    if (state.mode !== "real") {
+      setNote(els.searchNote, "Conecte seu Spotify primeiro para pesquisar. Cole os códigos em Configurar, aqui embaixo; se ainda não tem os códigos, toque em Preparar conexão no topo.", "error");
+      els.configPanel.className = "panel";
+      return;
+    }
+    if (!q) {
+      setNote(els.searchNote, "Digite o nome da música ou do artista primeiro.", "error");
+      return;
+    }
+    setNote(els.searchNote, "Pesquisando\u2026", "");
+    /* Pesquisa nos apps pessoais: no maximo 10 resultados por pedido
+       (pedir 20 volta erro 400) e nada de market=from_token aqui, que a
+       pesquisa nao aceita e tambem recusa o pedido. Sem market, vale o
+       pais da conta. Pede duas paginas de 10 e junta: ate 20 musicas. */
+    var seq = ++searchSeq;
+    var collected = [];
+    var seen = {};
+    function finishSearch() {
+      state.searchResults = collected;
+      setNote(els.searchNote, collected.length ?
+        collected.length + (collected.length === 1 ? " música encontrada." : " músicas encontradas.") : "", "");
+      renderSearchResults();
+    }
+    function searchFailed(status, data) {
+      var err = spotifyError(data);
+      if (status === 403) {
+        updateScopeBanner();
+        if (missingScopes().length) {
+          setNote(els.searchNote, "Sua conexão antiga não liberou tudo e o Spotify recusou a pesquisa. Toque em Preparar conexão de novo (aviso amarelo) e cole os códigos novos.", "error");
+        } else {
+          setNote(els.searchNote, "O Spotify recusou a pesquisa" + (err.message ? " (" + err.message + ")" : "") +
+            ". Prepare a conexão de novo uma vez e cole os códigos novos; se continuar, confira no Developer Dashboard se o seu usuário está liberado no app.", "error");
+          els.homeScopeText.innerHTML = esc("A pesquisa foi recusada pelo Spotify. Prepare a conexão de novo uma vez e cole os códigos novos para liberar tudo.");
+          els.discScopeText.innerHTML = els.homeScopeText.innerHTML;
+          els.homeScopeBanner.className = "scope-banner";
+          els.discScopeBanner.className = "scope-banner";
+        }
+      } else if (status === 401) {
+        setNote(els.searchNote, "A conexão venceu. Prepare a conexão de novo e cole os códigos novos.", "error");
+      } else if (status === 429) {
+        setNote(els.searchNote, "O Spotify pediu para esperar um pouquinho. Tente pesquisar de novo em alguns segundos.", "error");
+      } else if (status === 0) {
+        setNote(els.searchNote, "A conversa com o Spotify foi barrada ou não respondeu (status 0) na pesquisa.", "error");
+      } else {
+        setNote(els.searchNote, "Não consegui pesquisar" + (err.message ? " (" + err.message + ")" : "") +
+          ". Confira o nome e tente de novo.", "error");
+      }
+    }
+    function fetchPage(offset, retried, minimal) {
+      var path = "/search?q=" + encodeURIComponent(q) + "&type=track" +
+        (minimal ? "" : "&limit=10&offset=" + offset);
+      api("GET", path, function (status, data) {
+        if (state.mode !== "real" || seq !== searchSeq) { return; }
+        if (status === 200 && data && data.tracks && data.tracks.items) {
+          var items = data.tracks.items;
+          for (var i = 0; i < items.length; i++) {
+            var item = items[i];
+            if (item && item.uri && !seen[item.uri]) {
+              seen[item.uri] = true;
+              collected.push(item);
+            }
+          }
+          if (!minimal && offset === 0 && items.length === 10) {
+            fetchPage(10, retried, false);
+            return;
+          }
+          finishSearch();
+          return;
+        }
+        if (status === 401 && !retried) {
+          refreshAccessToken(function (ok) {
+            if (seq !== searchSeq) { return; }
+            if (ok) { fetchPage(offset, true, minimal); }
+            else { searchFailed(401, data); }
+          });
+          return;
+        }
+        if (offset > 0 && collected.length) {
+          /* A segunda pagina falhou, mas a primeira ja trouxe musicas. */
+          finishSearch();
+          return;
+        }
+        if (status === 400 && !minimal) {
+          /* Pedido recusado pelo formato: tenta do jeito mais simples. */
+          fetchPage(0, retried, true);
+          return;
+        }
+        searchFailed(status, data);
+      });
+    }
+    /* Token vencido na hora da pesquisa: renova antes de pedir. */
+    if (!state.accessToken || new Date().getTime() > state.tokenExpiresAt) {
+      refreshAccessToken(function (ok) {
+        if (seq !== searchSeq) { return; }
+        if (ok) { fetchPage(0, true, false); }
+        else { searchFailed(401, null); }
+      });
+    } else {
+      fetchPage(0, false, false);
+    }
+  }
+
+  function connectReal(clientId, refreshToken, fromSaved) {
+    state.clientId = trim(clientId);
+    state.refreshToken = trim(refreshToken);
+    if (!state.clientId || !state.refreshToken) {
+      showMessage("Cole os dois códigos primeiro: o Client ID e o código de conexão. Eles são gerados no botão Preparar conexão, no celular ou computador.", "error");
+      els.configPanel.className = "panel";
+      return;
+    }
+    state.mode = "real";
+    state.demoPlaying = false;
+    setStatus("Conectando…", "");
+    showMessage("Conectando ao seu Spotify…", "");
+    state.diagActive = true;
+    diagReset();
+    diagLog("Origem desta página: " + pageOriginText() + ".");
+    diagLog("Os dois códigos foram colados (não mostro eles aqui).");
+    refreshAccessToken(function (ok, status, data, meta) {
+      if (!ok) {
+        state.mode = "off";
+        setControlsEnabled(false);
+        setStatus("Não conectou", "");
+        els.configPanel.className = "panel";
+        if (status === 0) {
+          showMessage("A conversa com o Spotify foi barrada ou não respondeu (status 0" +
+            metaText(meta) + "). Não vou culpar sua internet sem prova: " +
+            "rodando as sondas aqui embaixo para separar as causas…", "error");
+          runProbes(function (result) {
+            state.diagActive = false;
+            var conclusion = probeConclusion(result);
+            diagLog(conclusion, "error");
+            showMessage("Não conectou. " + conclusion, "error");
+            els.configPanel.className = "panel";
+            if (els.diagBox && els.diagBox.scrollIntoView) {
+              els.diagBox.scrollIntoView();
+            }
+          });
+        } else {
+          state.diagActive = false;
+          showMessage("O Spotify respondeu (HTTP " + status + ") e não aceitou esses códigos. Confira se colou o Client ID e o código de conexão inteiros, sem espaço no começo ou no fim. Se continuar, prepare a conexão de novo.", "error");
+        }
+        return;
+      }
+      state.diagActive = false;
+      if (state.transport === "relay") {
+        diagLog("Conectado pelo caminho alternativo (ponte). O disco, " +
+          "a fila, as playlists e os controles usam essa ponte daqui " +
+          "em diante, sem você precisar fazer nada.", "ok");
+      }
+      var savedOk = saveCreds();
+      els.cfgClientId.value = state.clientId;
+      els.cfgRefresh.value = state.refreshToken;
+      els.btnDisconnect.className = "btn-ghost btn-danger";
+      setControlsEnabled(true);
+      setStatus("Conectado", "on");
+      showMessage((fromSaved ? "Conectado de novo. O disco atualiza sozinho." :
+        "Conectado! Agora dê o play no celular, no computador ou na Alexa e veja o disco girar.") +
+        (state.transport === "relay" ?
+          " Neste aparelho a conversa vai pelo caminho alternativo (ponte), porque o navegador barrou a leitura direta do arquivo." : "") +
+        (savedOk ? "" : " Este navegador não deixou salvar os códigos neste aparelho: se fechar a página, cole os códigos de novo ao abrir."), "ok");
+      els.configPanel.className = "panel hidden";
+      pollPlayer();
+      scheduleQueue(800);
+      loadDevices();
+      scheduleDevices(15000);
+      loadPlaylists();
+      loadRecent();
+      scheduleRecent(60000);
+    });
+  }
+
+  /* ---------- demonstração (claramente marcada, não é o Spotify dele) ---------- */
+  var demoTracks = [
+    { name: "Demonstração do disco", artist: "Não é seu Spotify de verdade", album: "Só para ver como fica", duration: 214000, label: "PRÉVIA", bg: "radial-gradient(circle at 35% 30%, #c084fc, #7e22ce 62%, #3b0764 100%)" },
+    { name: "Outra música da prévia", artist: "A capa ocupa o disco inteiro e o símbolo preenche o verde", album: "Demonstração", duration: 187000, label: "PRÉVIA", bg: "radial-gradient(circle at 35% 30%, #6ec3ff, #2563eb 62%, #1e3a8a 100%)" },
+    { name: "Mais uma da prévia", artist: "Conecte para ver suas músicas", album: "Demonstração", duration: 243000, label: "PRÉVIA", bg: "radial-gradient(circle at 35% 30%, #ffb86e, #ea580c 62%, #7c2d12 100%)" },
+    { name: "Quarta música de exemplo", artist: "Para a fila ter bastante música", album: "Demonstração", duration: 198000, label: "PRÉVIA", bg: "radial-gradient(circle at 35% 30%, #7ee2a3, #128a3e 62%, #052e16 100%)" },
+    { name: "Quinta música de exemplo", artist: "Role a fila para baixo e veja", album: "Demonstração", duration: 226000, label: "PRÉVIA", bg: "radial-gradient(circle at 35% 30%, #f9a8d4, #db2777 62%, #500724 100%)" },
+    { name: "Sexta música de exemplo", artist: "Toque numa da fila para tocar", album: "Demonstração", duration: 205000, label: "PRÉVIA", bg: "radial-gradient(circle at 35% 30%, #67e8f9, #0891b2 62%, #083344 100%)" }
+  ];
+  var demoDevices = [
+    { name: "Alexa da sala (prévia)", type: "speaker", is_active: true, volume_percent: 60 },
+    { name: "Celular (prévia)", type: "smartphone", is_active: false, volume_percent: 45 },
+    { name: "Computador (prévia)", type: "computer", is_active: false, volume_percent: 80 }
+  ];
+  function demoTrackItem(i) {
+    var t = demoTracks[i];
+    return { name: t.name, artists: [{ name: t.artist }],
+      album: { name: t.album, images: [] }, demoIndex: i };
+  }
+  var demoPlaylists = [
+    { name: "Favoritas de todos os tempos para ouvir no Surface (prévia)", items: { total: 12 }, owner: { display_name: "você" },
+      coverBg: "radial-gradient(circle at 35% 30%, #c084fc, #7e22ce 62%, #3b0764 100%)",
+      demoTracks: [demoTrackItem(0), demoTrackItem(1), demoTrackItem(2), demoTrackItem(3), demoTrackItem(4), demoTrackItem(5),
+        demoTrackItem(0), demoTrackItem(1), demoTrackItem(2), demoTrackItem(3), demoTrackItem(4), demoTrackItem(5)] },
+    { name: "Para relaxar no fim do dia (prévia)", items: { total: 8 }, owner: { display_name: "você" },
+      coverBg: "radial-gradient(circle at 35% 30%, #6ec3ff, #2563eb 62%, #1e3a8a 100%)",
+      demoTracks: [demoTrackItem(2), demoTrackItem(0), demoTrackItem(4), demoTrackItem(1),
+        demoTrackItem(5), demoTrackItem(3), demoTrackItem(2), demoTrackItem(0)] },
+    { name: "Treino e beach tennis (prévia)", items: { total: 6 }, owner: { display_name: "você" },
+      coverBg: "radial-gradient(circle at 35% 30%, #ffb86e, #ea580c 62%, #7c2d12 100%)",
+      demoTracks: [demoTrackItem(3), demoTrackItem(4), demoTrackItem(5), demoTrackItem(0), demoTrackItem(1), demoTrackItem(2)] },
+    { name: "As que eu mais escuto (prévia)", items: { total: 5 }, owner: { display_name: "você" },
+      coverBg: "radial-gradient(circle at 35% 30%, #7ee2a3, #128a3e 62%, #052e16 100%)",
+      demoTracks: [demoTrackItem(1), demoTrackItem(3), demoTrackItem(0), demoTrackItem(5), demoTrackItem(2)] },
+    { name: "Viagem de carro com a família (prévia)", items: { total: 4 }, owner: { display_name: "você" },
+      coverBg: "radial-gradient(circle at 35% 30%, #f9a8d4, #db2777 62%, #500724 100%)",
+      demoTracks: [demoTrackItem(4), demoTrackItem(2), demoTrackItem(1), demoTrackItem(0)] },
+    { name: "Descobertas da semana (prévia)", items: { total: 3 }, owner: { display_name: "você" },
+      coverBg: "radial-gradient(circle at 35% 30%, #67e8f9, #0891b2 62%, #083344 100%)",
+      demoTracks: [demoTrackItem(5), demoTrackItem(4), demoTrackItem(3)] }
+  ];
+  function showDemo() {
+    var t = demoTracks[state.demoIndex];
+    state.durationMs = t.duration;
+    els.albumLabel.style.background = t.bg;
+    showTrack(t.name, t.artist, t.album, "", t.label);
+    els.device.innerHTML = esc("Tocando em: " + demoDevices[state.demoDevice].name);
+    setPlayIcon(state.demoPlaying);
+    setStatus("Demonstração", "demo");
+    var rest = [];
+    for (var i = 1; i <= 12; i++) {
+      rest.push(demoTrackItem((state.demoIndex + i) % demoTracks.length));
+    }
+    showQueue(rest, true);
+    setDemoLyrics();
+    updateProgressUI();
+  }
+  function demoNext() {
+    state.demoIndex = (state.demoIndex + 1) % demoTracks.length;
+    state.demoProgress = 0;
+    showDemo();
+  }
+  function demoPrev() {
+    state.demoIndex = (state.demoIndex + demoTracks.length - 1) % demoTracks.length;
+    state.demoProgress = 0;
+    showDemo();
+  }
+  function startDemo() {
+    stopPolling();
+    showHome();
+    state.mode = "demo";
+    state.demoPlaying = true;
+    state.demoIndex = 0;
+    state.demoProgress = 42000;
+    state.demoDevice = 0;
+    setControlsEnabled(true);
+    showMessage("Isto é só uma demonstração: pesquisa, playlists, últimas tocadas e a barrinha embaixo são de exemplo. Toque na barrinha ou numa música para abrir o disco. Para suas músicas de verdade, prepare a conexão e cole os códigos.", "");
+    state.devices = demoDevices;
+    for (var i = 0; i < state.devices.length; i++) {
+      state.devices[i].is_active = i === state.demoDevice;
+    }
+    renderDevices();
+    setNote(els.devicesNote, "Aparelhos de exemplo da prévia. Toque em um para ver como troca.", "");
+    state.playlists = demoPlaylists;
+    renderPlaylists();
+    setNote(els.playlistsNote, "Playlists de exemplo da prévia. Toque numa capa para abrir e ver as músicas.", "");
+    state.playlistSeq++;
+    state.playlistLoading = false;
+    state.playlistHasMore = false;
+    els.playlistDetail.className = "playlist-detail hidden";
+    els.playlistCount.innerHTML = "";
+    $("btnMorePlaylistTracks").className = "btn hidden";
+    state.recent = [demoTrackItem(2), demoTrackItem(0), demoTrackItem(1)];
+    renderRecent();
+    setNote(els.recentNote, "Últimas tocadas de exemplo da prévia.", "");
+    state.searchResults = [demoTrackItem(0), demoTrackItem(1), demoTrackItem(2),
+      demoTrackItem(3), demoTrackItem(4), demoTrackItem(5)];
+    renderSearchResults();
+    setNote(els.searchNote, "Resultados de exemplo da prévia. Pesquise um nome para testar.", "");
+    showDemo();
+  }
+
+  /* ---------- controles ---------- */
+  function doPlayPause() {
+    if (state.mode === "demo") {
+      state.demoPlaying = !state.demoPlaying;
+      setPlayIcon(state.demoPlaying);
+      return;
+    }
+    if (state.mode !== "real") {
+      needConnection("tocar e pausar. Aí a agulha toca e pausa de verdade");
+      return;
+    }
+    /* A agulha responde na hora; a consulta seguinte confirma. Se o
+       aparelho recusar, ela volta sozinha na proxima atualizacao.
+       Pausando, o progresso congela onde esta: disco, barrinha e letra
+       param junto, sem esperar a resposta do Spotify. */
+    state.progressMs = currentProgress();
+    state.progressAt = new Date().getTime();
+    state.isPlaying = !state.isPlaying;
+    state.stalledPaused = false;
+    state.lastPollProgress = state.progressMs;
+    state.lastPollAt = state.progressAt;
+    setPlayIcon(state.isPlaying);
+    setStatus(state.isPlaying ? "Tocando agora" : "Pausado", "on");
+    updateProgressUI();
+    if (state.isPlaying) { playerCommand("PUT", "/me/player/play", 450); }
+    else { playerCommand("PUT", "/me/player/pause", 450); }
+  }
+  function doNext() {
+    if (state.mode === "demo") { demoNext(); return; }
+    playerCommand("POST", "/me/player/next", 550);
+  }
+  function doPrev() {
+    if (state.mode === "demo") { demoPrev(); return; }
+    playerCommand("POST", "/me/player/previous", 550);
+  }
+  els.btnPlay.onclick = doPlayPause;
+  /* Agulha clicavel: tocou nela, toca; tocou de novo, pausa e levanta. */
+  els.tonearm.onclick = doPlayPause;
+  els.btnNext.onclick = doNext;
+  els.btnPrev.onclick = doPrev;
+  /* Barrinha: tocar nela abre o disco; os botões dela só controlam. */
+  function miniButton(fn) {
+    return function (ev) {
+      if (ev && ev.stopPropagation) { ev.stopPropagation(); }
+      if (ev) { ev.cancelBubble = true; }
+      fn();
+    };
+  }
+  els.btnMiniPlay.onclick = miniButton(doPlayPause);
+  els.btnMiniNext.onclick = miniButton(doNext);
+  els.btnMiniPrev.onclick = miniButton(doPrev);
+  els.miniPlayer.onclick = function () { showDisc(); };
+  els.miniPlayer.onkeydown = function (ev) {
+    var code = ev ? (ev.keyCode || ev.which) : 0;
+    if (code === 13 || code === 32) {
+      if (ev && ev.preventDefault) { ev.preventDefault(); }
+      showDisc();
+    }
+  };
+  els.btnBackHome.onclick = function () { showHome(); };
+  els.btnShuffle.onclick = function () {
+    if (state.mode === "off") { needConnection("ligar o aleatório"); return; }
+    if (state.mode === "demo") {
+      showMessage("Na demonstração o aleatório não muda nada. No Spotify de verdade ele liga e desliga aqui.", "");
+      return;
+    }
+    playerCommand("PUT", "/me/player/shuffle?state=" + (state.shuffle ? "false" : "true"), 700);
+  };
+  els.btnRepeat.onclick = function () {
+    if (state.mode === "off") { needConnection("ligar o repetir"); return; }
+    if (state.mode === "demo") {
+      showMessage("Na demonstração o repetir não muda nada. No Spotify de verdade ele alterna aqui.", "");
+      return;
+    }
+    var next = state.repeat === "off" ? "context" : (state.repeat === "context" ? "track" : "off");
+    playerCommand("PUT", "/me/player/repeat?state=" + next, 700);
+  };
+  els.volume.onchange = function () { setVolume(false); };
+  els.volume.oninput = function () {
+    state.volumeTouchedAt = new Date().getTime();
+    els.volumeValue.innerHTML = els.volume.value + "%";
+  };
+  els.progressTrack.onclick = function (ev) {
+    if (!state.durationMs) { return; }
+    var rect = els.progressTrack.getBoundingClientRect();
+    var x = (ev && ev.clientX) ? ev.clientX : rect.left;
+    var ratio = (x - rect.left) / rect.width;
+    if (ratio < 0) { ratio = 0; }
+    if (ratio > 1) { ratio = 1; }
+    var pos = Math.floor(ratio * state.durationMs);
+    if (state.mode === "demo") { state.demoProgress = pos; updateProgressUI(); return; }
+    if (state.mode === "real") {
+      playerCommand("PUT", "/me/player/seek?position_ms=" + pos, 600);
+    }
+  };
+
+  /* ---------- painéis ---------- */
+  function togglePanel(panel) {
+    var wasHidden = panel.className.indexOf("hidden") !== -1;
+    panel.className = "panel" + (wasHidden ? "" : " hidden");
+    if (wasHidden && panel.scrollIntoView) { panel.scrollIntoView(); }
+  }
+  $("btnShowConfig").onclick = function () { togglePanel(els.configPanel); };
+  $("btnShowPrep").onclick = function () { togglePanel(els.prepPanel); };
+  $("btnScopePrepHome").onclick = showPrepPanel;
+  $("btnScopePrepDisc").onclick = showPrepPanel;
+  $("btnShowConfigHome").onclick = function () { togglePanel(els.configPanel); };
+  $("btnShowPrepHome").onclick = function () { togglePanel(els.prepPanel); };
+  $("btnRefreshRecent").onclick = function () {
+    if (state.mode === "demo") {
+      renderRecent();
+      setNote(els.recentNote, "Últimas tocadas de exemplo da prévia.", "");
+    } else if (state.mode === "real") {
+      setNote(els.recentNote, "Buscando as últimas tocadas…", "");
+      loadRecent();
+    } else {
+      setNote(els.recentNote, "Conecte seu Spotify primeiro para ver as últimas tocadas.", "error");
+    }
+  };
+  $("btnRefreshDevices").onclick = function () {
+    if (state.mode === "demo") {
+      renderDevices();
+      setNote(els.devicesNote, "Aparelhos de exemplo da prévia.", "");
+    } else if (state.mode === "real") {
+      setNote(els.devicesNote, "Buscando aparelhos…", "");
+      loadDevices();
+    } else {
+      setNote(els.devicesNote, "Conecte seu Spotify primeiro para ver os aparelhos.", "error");
+    }
+  };
+  $("btnRefreshPlaylists").onclick = function () {
+    if (state.mode === "demo") {
+      state.playlists = demoPlaylists;
+      renderPlaylists();
+      setNote(els.playlistsNote, "Playlists de exemplo da prévia.", "");
+    } else if (state.mode === "real") {
+      loadPlaylists();
+    } else {
+      setNote(els.playlistsNote, "Conecte seu Spotify primeiro para ver suas playlists.", "error");
+    }
+  };
+  $("btnClosePlaylist").onclick = function () {
+    state.playlistSeq++;
+    state.playlistLoading = false;
+    els.playlistDetail.className = "playlist-detail hidden";
+    state.currentPlaylist = null;
+    if (els.playlistsPanel.scrollIntoView) { els.playlistsPanel.scrollIntoView(); }
+  };
+  $("btnMorePlaylistTracks").onclick = function () {
+    if (state.mode === "real" && state.currentPlaylist && !state.playlistLoading) {
+      setNote(els.playlistTracksNote, "Buscando mais músicas…", "");
+      loadPlaylistBatch(state.playlistSeq, 5, false);
+    }
+  };
+  $("btnPlayPlaylist").onclick = function () {
+    var p = state.currentPlaylist;
+    if (!p) { return; }
+    if (state.mode === "demo") {
+      var first = state.playlistTracks[0];
+      state.demoIndex = first ? (first.demoIndex || 0) : 0;
+      state.demoProgress = 0;
+      state.demoPlaying = true;
+      showDemo();
+      setNote(els.playlistTracksNote, "Na prévia, tocaria a playlist " + p.name + ".", "ok");
+      showDisc();
+      return;
+    }
+    if (state.mode !== "real") {
+      setNote(els.playlistTracksNote, "Conecte seu Spotify primeiro.", "error");
+      return;
+    }
+    if (!p.uri) {
+      setNote(els.playlistTracksNote, "Essa playlist não pode ser tocada por aqui.", "error");
+      return;
+    }
+    playBody({ context_uri: p.uri }, els.playlistTracksNote,
+      "Tocando a playlist " + p.name + ".");
+    showDisc();
+  };
+  $("btnSearch").onclick = doSearch;
+  els.searchInput.onkeydown = function (ev) {
+    var code = ev ? (ev.keyCode || ev.which) : 0;
+    if (code === 13) { doSearch(); }
+  };
+  $("btnConnect").onclick = function () {
+    connectReal(els.cfgClientId.value, els.cfgRefresh.value, false);
+  };
+  var btnDiag = $("btnDiag");
+  if (btnDiag) {
+    btnDiag.onclick = function () {
+      state.diagActive = true;
+      diagReset();
+      diagLog("Origem desta página: " + pageOriginText() + ".");
+      diagLog("Teste sem códigos: só sondas de conversa, nada da sua conta.");
+      showMessage("Testando a conversa com o Spotify, etapa por etapa aqui embaixo…", "");
+      runProbes(function (result) {
+        state.diagActive = false;
+        var conclusion = probeConclusion(result);
+        diagLog(conclusion,
+          (result.xhrSimple !== 0 || result.relayProbe > 0) ? "ok" : "error");
+        showMessage(conclusion,
+          (result.xhrSimple !== 0 || result.relayProbe > 0) ? "ok" : "error");
+        if (els.diagBox && els.diagBox.scrollIntoView) {
+          els.diagBox.scrollIntoView();
+        }
+      });
+    };
+  }
+  els.btnDisconnect.onclick = function () {
+    stopPolling();
+    clearCreds();
+    state.mode = "off"; state.accessToken = ""; state.isPlaying = false;
+    state.scopes = ""; state.activeDevice = null; state.volumeBlockedFor = "";
+    updateScopeBanner();
+    setVolumeNote("", "");
+    els.cfgClientId.value = ""; els.cfgRefresh.value = "";
+    els.btnDisconnect.className = "btn-ghost btn-danger hidden";
+    setControlsEnabled(false);
+    setPlayIcon(false);
+    setStatus("Não conectado", "");
+    showTrack("Nenhuma música ainda", "Conecte seu Spotify para o disco começar", "", "", "");
+    state.lyrics.key = "";
+    setLyricsEmpty("Quando uma música tocar, a letra aparece aqui.", "");
+    els.device.innerHTML = "";
+    state.durationMs = 0; state.progressMs = 0;
+    updateProgressUI();
+    showQueue([], false);
+    state.devices = []; state.playlists = []; state.searchResults = []; state.recent = [];
+    state.currentPlaylist = null; state.playlistTracks = [];
+    state.playlistSeq++; state.playlistLoading = false; state.playlistHasMore = false;
+    state.queueSig = ""; els.queueCount.innerHTML = ""; els.playlistCount.innerHTML = "";
+    $("btnMorePlaylistTracks").className = "btn hidden";
+    els.devicesList.innerHTML = '<div class="queue-empty">Conecte seu Spotify para ver os aparelhos disponíveis.</div>';
+    els.playlistsList.innerHTML = '<div class="queue-empty">Conecte seu Spotify para ver suas playlists.</div>';
+    els.playlistDetail.className = "playlist-detail hidden";
+    els.searchResults.innerHTML = "";
+    els.recentList.innerHTML = '<div class="queue-empty">Conecte seu Spotify para ver as últimas músicas que tocaram.</div>';
+    setNote(els.recentNote, "", "");
+    setNote(els.devicesNote, "", "");
+    setNote(els.playlistsNote, "", "");
+    setNote(els.searchNote, "", "");
+    els.configPanel.className = "panel";
+    showHome();
+    showMessage("Conexão apagada deste aparelho.", "ok");
+  };
+
+  /* ---------- baixar o arquivo do Surface (esta mesma página, sem os códigos) ---------- */
+  function downloadSurfaceFile() {
+    var clone = document.documentElement.cloneNode(true);
+    var inputs = clone.getElementsByTagName("input");
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].removeAttribute("value");
+      if (inputs[i].type === "range") { inputs[i].setAttribute("value", "50"); }
+    }
+    var imgs = clone.getElementsByTagName("img");
+    for (var j = 0; j < imgs.length; j++) { imgs[j].removeAttribute("src"); }
+    var secret = clone.querySelectorAll ? clone.querySelectorAll(".secret-field") : [];
+    for (var k = 0; k < secret.length; k++) { secret[k].removeAttribute("value"); }
+    function setText(id, text) {
+      var el = clone.querySelector ? clone.querySelector("#" + id) : null;
+      if (el) { el.innerHTML = text; }
+    }
+    setText("trackTitle", "Nenhuma música ainda");
+    setText("trackArtist", "Conecte seu Spotify para o disco começar");
+    setText("trackMeta", "");
+    setText("deviceLine", "");
+    setText("statusText", "Não conectado");
+    setText("homeStatusText", "Não conectado");
+    setText("message", "");
+    setText("homeMessage", "");
+    setText("miniTitle", "Nenhuma música ainda");
+    setText("miniArtist", "Conecte seu Spotify para começar");
+    setText("recentList", '<div class="queue-empty">Conecte seu Spotify para ver as últimas músicas que tocaram.</div>');
+    setText("recentNote", "");
+    setText("lyricsBox", '<div class="lyrics-empty">Quando uma música tocar, a letra aparece aqui.</div>');
+    setText("lyricsNote", "");
+    setText("queueList", '<div class="queue-empty">Quando estiver conectado e tocando, as próximas músicas aparecem aqui.</div>');
+    setText("queueNote", "");
+    setText("queueCount", "");
+    setText("volumeNote", "");
+    setText("homeScopeText", "");
+    setText("discScopeText", "");
+    function resetEl(id, className) {
+      var el = clone.querySelector ? clone.querySelector("#" + id) : null;
+      if (!el) { return; }
+      el.removeAttribute("style");
+      if (className) { el.className = className; }
+    }
+    resetEl("disc", null);
+    resetEl("discWrap", "disc-wrap");
+    resetEl("discStage", "disc-stage");
+    setText("devicesList", '<div class="queue-empty">Conecte seu Spotify para ver os aparelhos disponíveis.</div>');
+    setText("playlistsList", '<div class="queue-empty">Conecte seu Spotify para ver suas playlists.</div>');
+    setText("searchResults", "");
+    setText("devicesNote", "");
+    setText("playlistsNote", "");
+    setText("searchNote", "");
+    setText("playlistTracks", "");
+    setText("playlistTracksNote", "");
+    setText("playlistCount", "");
+    setText("playlistDetailCover", "");
+    resetEl("playlistDetail", "playlist-detail hidden");
+    resetEl("btnMorePlaylistTracks", "btn hidden");
+    resetEl("playlistDetailCover", "playlist-detail-cover");
+    resetEl("tonearm", "tonearm");
+    resetEl("albumLabel", "album-label");
+    resetEl("albumLabelText", null);
+    setText("albumLabelText", "");
+    resetEl("albumImg", "album-img hidden");
+    resetEl("progressFill", "progress-fill");
+    resetEl("homeView", "");
+    resetEl("discView", "hidden");
+    resetEl("miniPlayer", "mini-player");
+    resetEl("miniCover", "mini-cover hidden");
+    resetEl("miniThumb", "mini-thumb");
+    resetEl("miniProgressFill", "mini-progress-fill");
+    resetEl("homeMessage", "message");
+    resetEl("scriptWarn", "warn-box");
+    setText("scriptWarn", "<strong>A página ainda não ligou.</strong> Se esta mensagem não sumir em alguns segundos, o navegador bloqueou o JavaScript do arquivo. No Surface, se aparecer uma barra perguntando, toque em <strong>Permitir conteúdo bloqueado</strong> e atualize a página. Sem o JavaScript, os botões não funcionam e não dá para conectar.");
+    if (clone.querySelector) {
+      var homeSearch = clone.querySelector("#homeSearchSlot");
+      var homePlaylists = clone.querySelector("#homePlaylistsSlot");
+      var searchP = clone.querySelector("#searchPanel");
+      var playlistsP = clone.querySelector("#playlistsPanel");
+      if (homeSearch && searchP) { homeSearch.appendChild(searchP); }
+      if (homePlaylists && playlistsP) { homePlaylists.appendChild(playlistsP); }
+    }
+    resetEl("homeScopeBanner", "scope-banner hidden");
+    resetEl("discScopeBanner", "scope-banner hidden");
+    resetEl("volumeNote", "volume-note");
+    setText("volumeValue", "50%");
+    resetEl("homeStatusDot", "status-dot");
+    resetEl("searchPanel", "panel");
+    resetEl("playlistsPanel", "panel");
+    if (clone.querySelector) {
+      var offIds = ["volumeRange"];
+      for (var o = 0; o < offIds.length; o++) {
+        var offEl = clone.querySelector("#" + offIds[o]);
+        if (offEl) { offEl.setAttribute("disabled", "disabled"); }
+      }
+      var onIds = ["btnPrev", "btnPlay", "btnNext", "btnShuffle", "btnRepeat",
+        "btnMiniPrev", "btnMiniPlay", "btnMiniNext"];
+      for (var n = 0; n < onIds.length; n++) {
+        var onEl = clone.querySelector("#" + onIds[n]);
+        if (onEl) { onEl.removeAttribute("disabled"); }
+      }
+      var mp = clone.querySelector("#miniIconPlay");
+      var mpa = clone.querySelector("#miniIconPause");
+      if (mp) { mp.setAttribute("class", ""); }
+      if (mpa) { mpa.setAttribute("class", "hidden"); }
+    }
+    resetEl("diagBox", "diag-box hidden");
+    setText("diagList", "");
+    var frames = clone.getElementsByTagName("iframe");
+    while (frames.length) { frames[0].parentNode.removeChild(frames[0]); }
+    resetEl("prepPanel", "panel hidden");
+    resetEl("prepMessage", "message");
+    resetEl("configMessage", "message");
+    resetEl("prepAlt", "hidden");
+    setText("prepMessage", "");
+    setText("configMessage", "");
+    resetEl("prepFileWarn", "warn-box hidden");
+    resetEl("prepResult", "hidden");
+    resetEl("message", "message");
+    resetEl("statusDot", "status-dot");
+    if (clone.querySelector) {
+      var ip = clone.querySelector("#iconPlay");
+      var ipa = clone.querySelector("#iconPause");
+      if (ip) { ip.setAttribute("class", ""); }
+      if (ipa) { ipa.setAttribute("class", "hidden"); }
+    }
+    /* Sem a marca saved from url: no Surface do Thiago ela fez o IE10
+       bloquear os botoes do arquivo novo. Sem a marca, o arquivo abre
+       do jeito que ja funcionava: se o IE mostrar a barra, e so tocar
+       em Permitir conteudo bloqueado e atualizar a pagina. */
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = null;
+    try { blob = new Blob([html], { type: "text/html;charset=utf-8" }); } catch (e) { blob = null; }
+    if (!blob) {
+      showMessage("Este navegador não deixou baixar o arquivo. Tente pelo celular ou computador.", "error");
+      return;
+    }
+    if (window.navigator && window.navigator.msSaveBlob) {
+      window.navigator.msSaveBlob(blob, "spotify-disco-surface.html");
+      return;
+    }
+    if (!window.URL || !window.URL.createObjectURL) {
+      showMessage("Este navegador não deixou baixar o arquivo. Tente pelo celular ou computador.", "error");
+      return;
+    }
+    var url = window.URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "spotify-disco-surface.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(function () {
+      if (window.URL && window.URL.revokeObjectURL) { window.URL.revokeObjectURL(url); }
+    }, 4000);
+    showMessage("Arquivo baixado: spotify-disco-surface.html. Passe ele para o Surface e abra lá. Na primeira vez, cole os dois códigos.", "ok");
+  }
+  $("btnDownload").onclick = downloadSurfaceFile;
+  $("btnDownload2").onclick = downloadSurfaceFile;
+
+  /* ---------- copiar ---------- */
+  function copyField(input, label) {
+    var value = input.value || "";
+    if (!value) { showMessage("Não há nada para copiar ainda em " + label + ".", "error"); return; }
+    function done() { showMessage(label + " copiado.", "ok"); }
+    function manual() {
+      try { input.select(); } catch (e0) { /* ignora */ }
+      showMessage("Selecione o texto de " + label + " e copie manualmente.", "");
+    }
+    try {
+      input.select();
+      if (document.execCommand && document.execCommand("copy")) { done(); return; }
+    } catch (e) { /* tenta o outro jeito */ }
+    if (window.navigator && window.navigator.clipboard && window.navigator.clipboard.writeText) {
+      try {
+        var promise = window.navigator.clipboard.writeText(value);
+        if (promise && promise.then) { promise.then(done, manual); return; }
+      } catch (e2) { /* cai no manual */ }
+    }
+    manual();
+  }
+  $("btnCopyRedirect").onclick = function () { copyField(els.redirectUri, "Redirect URI"); };
+  $("btnCopyClient").onclick = function () { copyField(els.resultClientId, "Client ID"); };
+  $("btnCopyRefresh").onclick = function () { copyField(els.resultRefresh, "Código de conexão"); };
+
+  /* ---------- preparador PKCE (celular/computador moderno) ---------- */
+  var PUBLIC_PREP_URL = "https://spotify-disco-surface.vercel.app/";
+  function onPublicPrep() {
+    return window.location.hostname === "spotify-disco-surface.vercel.app";
+  }
+  function redirectUri() {
+    return PUBLIC_PREP_URL;
+  }
+  function base64Url(bytes) {
+    var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    var out = "";
+    for (var i = 0; i < bytes.length; i += 3) {
+      var a = bytes[i];
+      var b = i + 1 < bytes.length ? bytes[i + 1] : 0;
+      var c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+      out += chars.charAt(a >> 2);
+      out += chars.charAt(((a & 3) << 4) | (b >> 4));
+      if (i + 1 < bytes.length) { out += chars.charAt(((b & 15) << 2) | (c >> 6)); }
+      if (i + 2 < bytes.length) { out += chars.charAt(c & 63); }
+    }
+    return out;
+  }
+  function randomVerifier() {
+    var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
+    var out = "";
+    var cryptoObj = window.crypto || window.msCrypto || null;
+    if (cryptoObj && cryptoObj.getRandomValues && typeof Uint8Array !== "undefined") {
+      try {
+        var arr = new Uint8Array(64);
+        cryptoObj.getRandomValues(arr);
+        for (var i = 0; i < arr.length; i++) { out += chars.charAt(arr[i] % chars.length); }
+        return out;
+      } catch (e) { out = ""; }
+    }
+    for (var j = 0; j < 64; j++) {
+      out += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return out;
+  }
+  /* SHA-256 em JavaScript puro (o texto aqui e so letras e numeros do
+     verificador). Assim preparar a conexao nao depende de TextEncoder
+     nem de crypto.subtle, que o IE10 nao tem do jeito moderno. */
+  function sha256Bytes(ascii) {
+    var K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+             0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    var bytes = [];
+    var i, j;
+    for (i = 0; i < ascii.length; i++) { bytes.push(ascii.charCodeAt(i) & 255); }
+    var bitLen = bytes.length * 8;
+    bytes.push(128);
+    while (bytes.length % 64 !== 56) { bytes.push(0); }
+    bytes.push(0, 0, 0, 0);
+    bytes.push((bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
+    var w = [];
+    for (var block = 0; block < bytes.length; block += 64) {
+      for (i = 0; i < 16; i++) {
+        j = block + i * 4;
+        w[i] = (bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3];
+      }
+      for (i = 16; i < 64; i++) {
+        var s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        var s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = [];
+    for (i = 0; i < 8; i++) {
+      out.push((H[i] >>> 24) & 255, (H[i] >>> 16) & 255, (H[i] >>> 8) & 255, H[i] & 255);
+    }
+    return out;
+  }
+  var pkceMem = "";
+  /* O verificador fica so no armazenamento desta mesma pagina e o
+     state vai opaco e aleatorio: nada secreto viaja na URL. */
+  function startAuthorize() {
+    try {
+      var clientId = trim(els.prepClientId.value);
+      if (!clientId) {
+        showMessage("Cole o Client ID do seu app primeiro, no campo logo acima do botão. Ele aparece no Spotify Developer Dashboard, no app que você criou.", "error");
+        if (els.prepMessage && els.prepMessage.scrollIntoView) { els.prepMessage.scrollIntoView(); }
+        return;
+      }
+      var verifier = randomVerifier();
+      var oauthState = randomVerifier().substring(0, 32);
+      pkceMem = JSON.stringify({ c: clientId, v: verifier, s: oauthState });
+      var stored = false;
+      try {
+        window.sessionStorage.setItem("disco_pkce", pkceMem);
+        stored = window.sessionStorage.getItem("disco_pkce") === pkceMem;
+      } catch (e) { stored = false; }
+      if (!stored) {
+        try {
+          window.localStorage.setItem("disco_pkce", pkceMem);
+          stored = window.localStorage.getItem("disco_pkce") === pkceMem;
+        } catch (e2) { stored = false; }
+      }
+      if (!stored) {
+        showMessage("Este navegador não deixou guardar a preparação da autorização, então a volta do Spotify não conseguiria gerar os códigos. Abra esta página direto no navegador do celular ou computador, sem modo privado, e toque em Autorizar de novo.", "error");
+        if (els.prepMessage && els.prepMessage.scrollIntoView) { els.prepMessage.scrollIntoView(); }
+        return;
+      }
+      var challenge = base64Url(sha256Bytes(verifier));
+      var url = "https://accounts.spotify.com/authorize" +
+        "?response_type=code" +
+        "&client_id=" + encodeURIComponent(clientId) +
+        "&scope=" + encodeURIComponent("user-read-playback-state user-read-currently-playing user-modify-playback-state user-read-recently-played playlist-read-private playlist-read-collaborative") +
+        "&redirect_uri=" + encodeURIComponent(redirectUri()) +
+        "&code_challenge_method=S256" +
+        "&code_challenge=" + encodeURIComponent(challenge) +
+        "&state=" + encodeURIComponent(oauthState);
+      showMessage("Abrindo o Spotify para você autorizar. Depois de concordar, você volta para esta página e os dois códigos aparecem aqui.", "");
+      window.location.assign(url);
+    } catch (err) {
+      showMessage("Não consegui abrir a autorização neste navegador (" +
+        (err && err.message ? err.message : "erro desconhecido") +
+        "). Faça esta parte no celular ou no computador, em spotify-disco-surface.vercel.app, e cole os códigos aqui na parte Configurar.", "error");
+    }
+  }
+  $("btnAuthorize").onclick = function () {
+    if (!onPublicPrep()) {
+      /* No arquivo do Surface o clique nao pode parecer morto: explica
+         aqui mesmo, mostra o passo a passo e as alternativas. */
+      els.prepFileWarn.className = "warn-box";
+      els.prepAlt.className = "";
+      if (!trim(els.prepClientId.value)) {
+        showMessage("Primeiro cole o Client ID no campo logo acima. Depois, a autorização em si é feita na página pública no celular ou no computador (passo a passo logo abaixo do botão), porque o Spotify só devolve o código para lá. Aí você cola os dois códigos aqui no Surface, na parte Configurar.", "error");
+      } else {
+        showMessage("Client ID anotado. Agora faça a autorização na página pública no celular ou no computador, seguindo o passo a passo logo abaixo do botão: o código de conexão é gerado lá, não dentro deste arquivo. Depois cole os dois códigos aqui no Surface, na parte Configurar.", "");
+      }
+      if (els.prepAlt.scrollIntoView) { els.prepAlt.scrollIntoView(); }
+      return;
+    }
+    startAuthorize();
+  };
+  var btnGoConfig = $("btnGoConfig");
+  if (btnGoConfig) {
+    btnGoConfig.onclick = function () {
+      els.configPanel.className = "panel";
+      if (trim(els.prepClientId.value) && !trim(els.cfgClientId.value)) {
+        els.cfgClientId.value = trim(els.prepClientId.value);
+      }
+      showMessage("Cole aqui o Client ID e o código de conexão gerados na página pública e toque em Salvar e conectar.", "");
+      if (els.configPanel.scrollIntoView) { els.configPanel.scrollIntoView(); }
+    };
+  }
+  $("btnUseHere").onclick = function () {
+    els.cfgClientId.value = els.resultClientId.value;
+    els.cfgRefresh.value = els.resultRefresh.value;
+    connectReal(els.resultClientId.value, els.resultRefresh.value, false);
+  };
+
+  function handleAuthReturn() {
+    var code = getParam("code");
+    var error = getParam("error");
+    var stateParam = getParam("state");
+    if (!code && !error) { return false; }
+    els.prepPanel.className = "panel";
+    if (window.history && window.history.replaceState) {
+      try { window.history.replaceState(null, "", window.location.pathname); } catch (e) { /* ignora */ }
+    }
+    if (error) {
+      showMessage("O Spotify não autorizou (" + error + "). Tente de novo e toque em concordar na tela do Spotify.", "error");
+      return true;
+    }
+    var parsed = null;
+    try {
+      parsed = JSON.parse(window.sessionStorage.getItem("disco_pkce") || "null");
+      window.sessionStorage.removeItem("disco_pkce");
+    } catch (e) { parsed = null; }
+    if (!parsed) {
+      try {
+        parsed = JSON.parse(window.localStorage.getItem("disco_pkce") || "null");
+        window.localStorage.removeItem("disco_pkce");
+      } catch (e2) { parsed = null; }
+    }
+    if (!parsed && pkceMem) {
+      try { parsed = JSON.parse(pkceMem); } catch (e3) { parsed = null; }
+    }
+    if (!parsed || !parsed.c || !parsed.v || parsed.s !== stateParam) {
+      showMessage("A volta do Spotify veio incompleta. Toque em Autorizar no Spotify de novo, aqui nesta página, e concorde na tela do Spotify sem fechar no meio.", "error");
+      if (els.prepMessage && els.prepMessage.scrollIntoView) { els.prepMessage.scrollIntoView(); }
+      return true;
+    }
+    showMessage("Autorizado! Gerando os códigos para o Surface…", "");
+    var body = formEncode({
+      grant_type: "authorization_code",
+      code: code,
+      redirect_uri: redirectUri(),
+      client_id: parsed.c,
+      code_verifier: parsed.v
+    });
+    xhr("POST", "https://accounts.spotify.com/api/token",
+      { "Content-Type": "application/x-www-form-urlencoded" }, body,
+      function (status, data) {
+        if (status === 200 && data && data.refresh_token) {
+          els.prepClientId.value = parsed.c;
+          els.resultClientId.value = parsed.c;
+          els.resultRefresh.value = data.refresh_token;
+          els.prepResult.className = "";
+          showMessage("Pronto! Copie os dois códigos e cole no arquivo do Surface, na parte Configurar. Não compartilhe o código de conexão.", "ok");
+          if (els.prepResult.scrollIntoView) { els.prepResult.scrollIntoView(); }
+        } else if (status === 0) {
+          showMessage("A conversa com o Spotify foi barrada ou não respondeu (status 0) ao gerar os códigos. Toque em Autorizar no Spotify de novo; se repetir, em Configurar toque em Testar a conversa com o Spotify e mande uma foto do diagnóstico.", "error");
+        } else {
+          showMessage("O Spotify não entregou os códigos (erro " + status + "). Confira se a Redirect URI cadastrada no Dashboard é idêntica à mostrada aqui, se o Client ID é do seu app e tente autorizar de novo.", "error");
+        }
+      });
+    return true;
+  }
+
+  /* Voltou para esta pagina (ou ela reapareceu): reconsulta na hora,
+     para pausa/play feitos no celular ou na Alexa aparecerem ja. */
+  if (window.addEventListener) {
+    window.addEventListener("focus", function () {
+      if (state.mode === "real") { schedulePoll(150); }
+    }, false);
+  }
+  if (document.addEventListener) {
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && state.mode === "real") { schedulePoll(150); }
+    }, false);
+  }
+
+  /* ---------- início ---------- */
+  function initStep(fn) {
+    try { fn(); }
+    catch (e) {
+      showMessage("Uma parte da página falhou ao abrir (" +
+        (e && e.message ? e.message : "erro desconhecido") +
+        "). Os botões de Configurar, Preparar conexão e Abrir o disco continuam funcionando. Se continuar assim, mande uma foto desta mensagem.", "error");
+    }
+  }
+  initStep(function () {
+    if (els.scriptWarn) { els.scriptWarn.className = "warn-box hidden"; }
+    showHome();
+  });
+  initStep(fitDisc);
+  initStep(function () {
+    els.redirectUri.value = redirectUri();
+    if (!onPublicPrep()) { els.prepFileWarn.className = "warn-box"; }
+  });
+  var returned = false;
+  initStep(function () { returned = handleAuthReturn(); });
+  initStep(function () {
+    if (getParam("preparar") === "1") { els.prepPanel.className = "panel"; }
+    if (isFilePage()) {
+      try {
+        if (window.localStorage.getItem("disco_transport") === "relay") {
+          state.transport = "relay";
+        }
+      } catch (eT) { /* sem armazenamento: tenta direto e cai para a ponte */ }
+    }
+    var saved = loadCreds();
+    if (getParam("previa") === "1" && !saved.clientId) {
+      els.configPanel.className = "panel hidden";
+      startDemo();
+    } else if (saved.clientId && saved.refreshToken) {
+      els.cfgClientId.value = saved.clientId;
+      els.cfgRefresh.value = saved.refreshToken;
+      els.prepClientId.value = saved.clientId;
+      els.btnDisconnect.className = "btn-ghost btn-danger";
+      els.configPanel.className = "panel hidden";
+      if (!returned) { connectReal(saved.clientId, saved.refreshToken, true); }
+    } else if (returned) {
+      /* Voltou da autorizacao: nao apagar a mensagem do retorno
+         (codigos gerados ou erro) com o aviso inicial. */
+      setStatus("Não conectado", "");
+    } else {
+      els.configPanel.className = "panel";
+      setStatus("Não conectado", "");
+      showMessage("Cole os dois códigos na parte Configurar aqui embaixo para conectar. Se ainda não tem os códigos, toque em Preparar conexão no topo e faça essa parte no celular ou computador. Para só ver o disco, toque em Abrir o disco.", "");
+    }
+  });
+  initStep(updateProgressUI);
+  initStep(function () {
+    window.__discoMainLoaded = true;
+    if (els.scriptWarn) { els.scriptWarn.className = "warn-box hidden"; }
+  });
+})();
+</script>
+</body>
+</html>
